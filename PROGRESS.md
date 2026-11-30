@@ -267,3 +267,14 @@ Release + deploy drafts done outside the loop so the app can go on the cluster e
 kustomization, secret.example, Makefile `validate` that skips without kustomize/kubeconform).
 The homelab side (Flux ImageRepository/ImagePolicy, ExternalSecrets, NetworkPolicy, ghcr pull
 access) is done in the homelab repo.
+
+## T101: Metronome page layout restructure
+- Restructured `backend/app/templates/metronome.html`: `#met-bpm` (output) now inside a
+  `.countdown` div with `.countdown-time` class above the group; BPM buttons (−5, +5, Tap)
+  in an `.actions-split` row under the countdown; `#met-beats` (beats dots) directly under
+  the number, outside any group; volume `range_row` and beats segmented control inside one
+  `ui.group()`; Start button as a block button below the group.
+- No test changes needed — all existing assertions (id values, `data-bpm` attrs, `name="beats"`
+  values, segmented links) still pass with the new layout.
+- `make check` passes 635 tests at 96% coverage (pre-existing `recorder.test.js` failure
+  unrelated to this task).
