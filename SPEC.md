@@ -212,3 +212,55 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
        `/media/cover/<item_id>`. Library rows and the item page show it; without a cover they
        show nothing extra.
 - 14.5 Only song metadata and cover art are fetched: never tabs, audio or lyrics.
+
+## 15. Tools, scales and the fretboard
+- 15.1 The Tools tab holds five pages: `/tuner`, `/metronome`, `/scales`, `/jam`, `/listen`.
+       Each shows the same segmented control (Tuner | Metronome | Scales | Jam | Listen) at the
+       top with its own entry marked `aria-current="true"`. The control may scroll sideways on a phone.
+- 15.2 `/scales?root=A&scale=minor_pentatonic` shows a fretboard (6 strings, frets 0–15,
+       standard tuning, low E at the bottom) with every note of the chosen scale dotted, the
+       roots in the accent colour, and the scale's note names as text under it. Root is one of
+       C C# D D# E F F# G G# A A# B; scale is one of `major`, `minor`, `major_pentatonic`,
+       `minor_pentatonic`, `blues`, `dorian`, `mixolydian`, `phrygian`, `lydian`,
+       `harmonic_minor`. Unknown or missing values fall back to A and `minor_pentatonic`.
+       A switch chooses what the dots say: note name, scale degree or nothing.
+- 15.3 Everything in 15.2 is computed in the browser from the tables in docs/frontend.md §theory.
+       Nothing is stored.
+
+## 16. Jam tracks
+- 16.1 `/jam` plays a generated backing track: the user picks a key (12 roots), a
+       progression, a style (`shuffle` or `rock`) and a tempo (40–240 BPM, default 90). Start
+       and Stop buttons; the audio is made in the browser with Web Audio (drums, bass and
+       chord stabs). No audio file is fetched or stored.
+- 16.2 The progression loops forever. The page shows the current chord large, the next chord
+       small and the bar number. Changing key, tempo or style while playing applies from the next bar.
+- 16.3 Under the chord the page says which scale to play (the progression's suggested scale
+       in the chosen key) with links to `/scales` and `/listen` for that key and scale.
+- 16.4 Key, progression, style, tempo and volume are remembered in localStorage.
+
+## 17. Practising a song by ear
+- 17.1 Each audio attachment (SPEC 3.5) on an item page has a "Practise by ear" link to
+       `/items/{id}/ear/{attachment_id}` (404 for another item's attachment or a non-audio one).
+- 17.2 That page plays the file with: speed 50, 60, 70, 80, 90 or 100 % **without changing
+       the pitch**; a loop between points A and B set with "Set A" and "Set B" (at the current
+       position; B at least 0.5 s after A; "Clear loop" removes both); named markers
+       ("Add marker" at the current position, tap one to jump there, remove one, at most 20).
+- 17.3 Markers are remembered per attachment in localStorage; the loop and the speed are not.
+- 17.4 The item's original link (`original_url`) shows which service it points to (Spotify,
+       YouTube, Bandcamp, SoundCloud or MusicBrainz, decided from the host name only) and an
+       "Open in <service>" button that opens a new tab with `rel="noopener"`. Woodshed never
+       embeds or plays that service; the CSP stays as in 10.5.
+
+## 18. Listen: what you play, from your audio interface
+- 18.1 `/listen` has a "Start listening" button that asks for an audio input. A list of the
+       available inputs (audio interfaces included) lets the user choose one; the choice is
+       remembered. The input is opened with echo cancellation, noise suppression and auto
+       gain off. Stop (and hiding the page) releases the input.
+- 18.2 While listening it shows the note being played (name and octave, e.g. A2), highlights
+       every place that note can be played on the fretboard (frets 0–15), and uses the
+       pitch detection of SPEC 13.2 (single notes; chords are not recognised). A note counts
+       once it has been steady for 3 readings in a row.
+- 18.3 The user picks a root and a scale (as in 15.2; `?root=&scale=` pre-fills them). Each
+       counted note is marked "In the scale" or "Outside the scale", and a score shows
+       "In scale: N of M (P %)". "Reset" zeroes it. The score is not stored.
+- 18.4 Nothing is recorded, stored or uploaded (as in 13.2).
