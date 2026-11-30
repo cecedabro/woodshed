@@ -79,7 +79,8 @@ export function inScale(midi, root, scaleId) {
   const rootI = rootIndex(root);
   const scale = SCALES.find((s) => s.id === scaleId);
   if (!scale) return false;
-  return scale.steps.includes(pc);
+  const interval = ((pc - rootI) % 12 + 12) % 12;
+  return scale.steps.includes(interval);
 }
 
 /**

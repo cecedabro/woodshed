@@ -148,16 +148,16 @@ test("inScale(69, 'A', 'major') → true (A is root of A major)", () => {
   assert.ok(inScale(69, "A", "major"));
 });
 
-test("inScale(67, 'A', 'major') → true (pc 7 = G is in A major)", () => {
-  assert.ok(inScale(67, "A", "major"));
+test("inScale(67, 'A', 'major') → false (G=pc7, interval 10 not in A major [0,2,4,5,7,9,11])", () => {
+  assert.equal(inScale(67, "A", "major"), false);
 });
 
-test("inScale(40, 'E', 'blues') → false (pc 4 = E is not in E blues [0,3,5,6,7,10])", () => {
-  assert.equal(inScale(40, "E", "blues"), false);
+test("inScale(40, 'E', 'blues') → true (E=pc4, interval 0 is root of E blues)", () => {
+  assert.ok(inScale(40, "E", "blues"));
 });
 
-test("inScale(42, 'E', 'blues') → true (pc 6 = F# is in E blues)", () => {
-  assert.ok(inScale(42, "E", "blues"));
+test("inScale(42, 'E', 'blues') → false (F#=pc6, interval 2 not in E blues [0,3,5,6,7,10])", () => {
+  assert.equal(inScale(42, "E", "blues"), false);
 });
 
 // --- degreeOf ---
@@ -200,4 +200,72 @@ test("scaleSummary('X','major') → '' (unknown root)", () => {
 
 test("scaleSummary('A','nope') → '' (unknown scale)", () => {
   assert.equal(scaleSummary("A", "nope"), "");
+});
+
+// --- inScale: minor_pentatonic A (explicit octave coverage) ---
+
+test("inScale(69, 'A', 'minor_pentatonic') → true (A4 is root, pc=9)", () => {
+  assert.ok(inScale(69, "A", "minor_pentatonic"));
+});
+
+test("inScale(71, 'A', 'minor_pentatonic') → false (B4, pc=11, not in minor pentatonic)", () => {
+  assert.equal(inScale(71, "A", "minor_pentatonic"), false);
+});
+
+test("inScale(57, 'A', 'minor_pentatonic') → true (G3, pc=7, other octave)", () => {
+  assert.ok(inScale(57, "A", "minor_pentatonic"));
+});
+
+test("inScale(64, 'A', 'minor_pentatonic') → true (F4, pc=5)", () => {
+  assert.ok(inScale(64, "A", "minor_pentatonic"));
+});
+
+// --- degreeOf: A minor_pentatonic ---
+
+test("degreeOf(69, 'A', 'minor_pentatonic') → 1 (A=pc9, interval 0, steps[0]=0)", () => {
+  assert.equal(degreeOf(69, "A", "minor_pentatonic"), 1);
+});
+
+test("degreeOf(72, 'A', 'minor_pentatonic') → 2 (C=pc0, interval 3, steps[1]=3)", () => {
+  assert.equal(degreeOf(72, "A", "minor_pentatonic"), 2);
+});
+
+test("degreeOf(67, 'A', 'minor_pentatonic') → 5 (G=pc7, interval 10, steps[4]=10)", () => {
+  assert.equal(degreeOf(67, "A", "minor_pentatonic"), 5);
+});
+
+test("degreeOf(71, 'A', 'minor_pentatonic') → null (B=pc11, not in minor pentatonic)", () => {
+  assert.equal(degreeOf(71, "A", "minor_pentatonic"), null);
+});
+
+// --- degreeOf: E blues ---
+
+test("degreeOf(58, 'E', 'blues') → 4 (A#3 is 4th degree of E blues)", () => {
+  assert.equal(degreeOf(58, "E", "blues"), 4);
+});
+
+// --- Unknown scale: inScale and degreeOf ---
+
+test("inScale(69, 'A', 'nope') → false (unknown scale)", () => {
+  assert.equal(inScale(69, "A", "nope"), false);
+});
+
+test("degreeOf(69, 'A', 'nope') → null (unknown scale)", () => {
+  assert.equal(degreeOf(69, "A", "nope"), null);
+});
+
+// --- scaleSummary: E blues and D harmonic minor ---
+
+test("scaleSummary('E','blues') → 'E blues: E G A A# B D'", () => {
+  assert.equal(
+    scaleSummary("E", "blues"),
+    "E blues: E G A A# B D",
+  );
+});
+
+test("scaleSummary('D','harmonic_minor') → 'D harmonic minor: D E F G A A# C#'", () => {
+  assert.equal(
+    scaleSummary("D", "harmonic_minor"),
+    "D harmonic minor: D E F G A A# C#",
+  );
 });
