@@ -60,14 +60,12 @@ def test_lookup_empty_title_only(client):
     assert "artist:" not in query
 
 
-def test_lookup_empty_artist_only(client):
+def test_lookup_empty_title_does_not_search(client):
+    """SPEC 14.1: no title means an empty fragment and no MusicBrainz call."""
     with patch("app.routes.items.search", return_value=[]) as mock:
         resp = client.get("/items/lookup?artist=Only+Artist")
     assert resp.status_code == 200
-    call_args = mock.call_args
-    query = call_args[0][0] if call_args[0] else call_args[1]["query"]
-    assert 'recording:""' in query  # build_query always includes recording clause
-    assert 'artist:"Only Artist"' in query
+    mock.assert_not_called()
 
 
 def test_lookup_no_params_shows_blank(client):
@@ -136,7 +134,11 @@ def test_lookup_error_on_mb_unavailable(client):
 
 def test_lookup_no_error_when_no_query(client):
     """No error message shown when lookup is hit with no params."""
-    resp = client.get("/items/lookup")
+    with patch("app.routes.items.search") as fake:
+        resp = client.get("/items/lookup")
+        blank = client.get("/items/lookup?title=+&artist=X")
+    fake.assert_not_called()
+    assert resp.status_code == 200 and blank.status_code == 200
     assert b"MusicBrainz didn't answer" not in resp.content
 
 
