@@ -134,3 +134,16 @@ None) and `save_cover(item, data, ext, media_dir)`. Called after an item with a
 See `docs/testing.md`. Use the fixtures in `backend/tests/conftest.py` (`client`, `db`,
 `settings`, `app`). Every endpoint: one success and one failure path, with side effects
 checked in the database and, for files, on disk under `settings.MEDIA_DIR`.
+
+## §tools (SPEC 15–18) and §links (SPEC 17.4)
+`app/tools.py`: `ROOTS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]`;
+`SCALES = [(id, display name), …]` in the order of docs/frontend.md §theory (ids and names equal to `theory.js`);
+`TOOLS = [(href, label), …]` (the pages of SPEC 15.1, in order, grows with each tool page; exposed to templates as the
+Jinja global `TOOLS`); `parse_scale_params(root, scale) -> (root, scale)` with the fallbacks of SPEC 15.2.
+`app/links.py`: `link_service(url) -> str | None`: parse with `urllib.parse.urlsplit`, scheme must be http or https, host
+lower-cased; the host equals the domain or ends with `"." + domain` (never a substring match, so `notspotify.com` is
+`None`). `spotify.com` and `spotify.link` give `"Spotify"`; `youtube.com` and `youtu.be` give `"YouTube"`; `bandcamp.com`
+gives `"Bandcamp"`; `soundcloud.com` gives `"SoundCloud"`; `musicbrainz.org` gives `"MusicBrainz"`; anything else `None`.
+The tool pages are in `routes/tools.py` (`/scales`, `/jam`, `/listen`); `/tuner` and `/metronome` stay where they are.
+Templates in `templates/` named `scales.html`, `jam.html`, `listen.html`, `items_ear.html`; the shared nav is
+`templates/partials/tools_nav.html`, included with `{% set tool = "scales" %}` (the key is the lower-cased page name).

@@ -61,7 +61,7 @@ def get_lookup_items(request: Request) -> HTMLResponse:
     """GET /items/lookup?title=&artist= – search MusicBrainz and return results."""
     title = request.query_params.get("title", "")
     artist = request.query_params.get("artist", "")
-    q = build_query(title, artist)
+    q = build_query(title, artist) if title.strip() else ""
     error = ""
     candidates = []
     if q:
