@@ -287,3 +287,12 @@ access) is done in the homelab repo.
   root positions, first entry structure, maxFret 15 boundary, C major (48), E blues (42),
   and unknown scale returning `[]`.
 - `make check` passes 647 tests at 96% coverage.
+
+## L02: positionsFor implementation + tests
+- Implemented `positionsFor(midi, maxFret)` in `backend/app/static/js/fretboard.js`: iterates
+  strings 0..5, computes `fret = midi - TUNING[s]`, keeps entries where `0 <= fret <= maxFret`,
+  returns `[{string, fret}]` ordered by string.
+- Added 4 tests to `backend/tests/js/fretboard.test.js`: `positionsFor(40)` -> `[{string:0,fret:0}]`,
+  `positionsFor(64)` -> 4 positions across strings 2-5, `positionsFor(30)` -> `[]`,
+  `positionsFor(64, 5)` -> `[{string:4,fret:5},{string:5,fret:0}]`.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

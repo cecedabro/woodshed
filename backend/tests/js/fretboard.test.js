@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/fretboard.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fretPositions } from "../../app/static/js/fretboard.js";
+import { fretPositions, positionsFor } from "../../app/static/js/fretboard.js";
 
 // --- fretPositions: A minor_pentatonic, 12 frets ---
 
@@ -50,4 +50,31 @@ test('fretPositions("E","blues",12) has 42 entries', () => {
 test('fretPositions("A","nope",12) is []', () => {
   const pos = fretPositions("A", "nope", 12);
   assert.deepEqual(pos, []);
+});
+
+// --- positionsFor ---
+
+test('positionsFor(40) deepEquals [{string:0,fret:0}]', () => {
+  const pos = positionsFor(40);
+  assert.deepEqual(pos, [{ string: 0, fret: 0 }]);
+});
+
+test('positionsFor(64) deepEquals [{string:2,fret:14},{string:3,fret:9},{string:4,fret:5},{string:5,fret:0}]', () => {
+  const pos = positionsFor(64);
+  assert.deepEqual(pos, [
+    { string: 2, fret: 14 },
+    { string: 3, fret: 9 },
+    { string: 4, fret: 5 },
+    { string: 5, fret: 0 },
+  ]);
+});
+
+test('positionsFor(30) is []', () => {
+  const pos = positionsFor(30);
+  assert.deepEqual(pos, []);
+});
+
+test('positionsFor(64, 5) deepEquals [{string:4,fret:5},{string:5,fret:0}]', () => {
+  const pos = positionsFor(64, 5);
+  assert.deepEqual(pos, [{ string: 4, fret: 5 }, { string: 5, fret: 0 }]);
 });

@@ -26,7 +26,14 @@ export function fretPositions(root, scaleId, maxFret = 15) {
  * Where one MIDI note can be played (L02): [{string, fret}] with 0 <= fret <= maxFret, by string.
  */
 export function positionsFor(midi, maxFret = 15) {
-  throw new Error("not implemented: L02");
+  const result = [];
+  for (let s = 0; s < 6; s++) {
+    const fret = midi - TUNING[s];
+    if (fret >= 0 && fret <= maxFret) {
+      result.push({ string: s, fret });
+    }
+  }
+  return result;
 }
 
 export const WIDTH = 720;
