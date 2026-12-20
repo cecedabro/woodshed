@@ -6,12 +6,15 @@ export const VOICE_ORDER = ["kick", "snare", "hat", "bass", "comp"];
 
 /** Lowest MIDI >= 28 (E1) with pitch class pc, plus step (L09). (9, 0) -> 33; (4, 0) -> 28. */
 export function bassMidi(pc, step) {
-  throw new Error("not implemented: L09");
+  const base = 28 + (pc - (28 % 12) + 12) % 12;
+  return base + step;
 }
 
 /** [48 + chord.pc + offset for each offset in QUALITIES[chord.quality]] (L09). A7 -> [57, 61, 64, 67]. */
 export function voicing(chord) {
-  throw new Error("not implemented: L09");
+  const offsets = QUALITIES[chord.quality];
+  if (!offsets) return [];
+  return offsets.map((o) => 48 + chord.pc + o);
 }
 
 /**

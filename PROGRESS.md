@@ -336,3 +336,9 @@ access) is done in the homelab repo.
   minor_rock/C#/listen URL-encoding, mixo_vamp/G ending check, unknown progression, and
   non-standard page treated as scales.
 - `make check` passes 675 tests at 96% coverage.
+
+## L09: bassMidi and voicing implementation + tests
+- Implemented `bassMidi(pc, step)` in `backend/app/static/js/groove.js`: computes lowest MIDI >= 28 with pitch class pc using `28 + (pc - (28 % 12) + 12) % 12`, then adds step offset. Verified: (9,0)→33, (4,0)→28, (5,0)→29, (3,0)→39, (0,0)→36, (9,7)→40.
+- Implemented `voicing(chord)` in `groove.js`: maps `[48 + chord.pc + offset for each offset in QUALITIES[chord.quality]]`. Returns `[]` for unknown quality. Verified: A7→[57,61,64,67], Cm→[48,51,55], Bbm7→[59,62,66,69].
+- Created `backend/tests/js/groove.test.js` with 10 tests covering all specified cases plus unknown quality returning [].
+- `make check` passes 685 tests at 96% coverage.
