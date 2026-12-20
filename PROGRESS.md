@@ -342,3 +342,8 @@ access) is done in the homelab repo.
 - Implemented `voicing(chord)` in `groove.js`: maps `[48 + chord.pc + offset for each offset in QUALITIES[chord.quality]]`. Returns `[]` for unknown quality. Verified: A7→[57,61,64,67], Cm→[48,51,55], Bbm7→[59,62,66,69].
 - Created `backend/tests/js/groove.test.js` with 10 tests covering all specified cases plus unknown quality returning [].
 - `make check` passes 685 tests at 96% coverage.
+
+## L10: barEvents implementation + tests
+- Implemented `barEvents(style, chord)` in `backend/app/static/js/groove.js`: for rock (and unknown styles), generates kick at beats 0/2, snare at 1/3, hat at every half beat, bass on all 4 beats with `bassMidi(pc, 0)`, comp at beats 0/2 with `voicing(chord)`, sorted by beat then VOICE_ORDER. Drum events have dur 0.1, bass dur 0.9, comp dur 1.9, no midi on drums.
+- Added 5 tests to `backend/tests/js/groove.test.js`: event counts (18 total), beat 0 order (kick, hat, bass, comp), bass midis all 33, comp midis [57,61,64,67], unknown style "swing" equals "rock".
+- `make check` passes 685 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

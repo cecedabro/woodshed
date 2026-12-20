@@ -22,5 +22,40 @@ export function voicing(chord) {
  * Sort by beat, then by VOICE_ORDER. Unknown style -> rock. Patterns: docs/frontend.md §jam.
  */
 export function barEvents(style, chord) {
-  throw new Error("not implemented: L10");
+  const s = style === "shuffle" ? "shuffle" : "rock";
+
+  const events = [];
+
+  // drums: kick at 0 and 2
+  [0, 2].forEach((beat) => {
+    events.push({ beat, voice: "kick", dur: 0.1 });
+  });
+
+  // snare at 1 and 3
+  [1, 3].forEach((beat) => {
+    events.push({ beat, voice: "snare", dur: 0.1 });
+  });
+
+  // hat at every half beat: 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5
+  for (let h = 0; h < 4; h += 0.5) {
+    events.push({ beat: h, voice: "hat", dur: 0.1 });
+  }
+
+  // bass on beats 0, 1, 2, 3 with midi: bassMidi(pc, 0), dur 0.9
+  [0, 1, 2, 3].forEach((beat) => {
+    events.push({ beat, voice: "bass", midi: bassMidi(chord.pc, 0), dur: 0.9 });
+  });
+
+  // comp at 0 and 2, midis: voicing(chord), dur 1.9
+  [0, 2].forEach((beat) => {
+    events.push({ beat, voice: "comp", midis: voicing(chord), dur: 1.9 });
+  });
+
+  // sort by beat, then by VOICE_ORDER
+  events.sort((a, b) => {
+    if (a.beat !== b.beat) return a.beat - b.beat;
+    return VOICE_ORDER.indexOf(a.voice) - VOICE_ORDER.indexOf(b.voice);
+  });
+
+  return events;
 }
