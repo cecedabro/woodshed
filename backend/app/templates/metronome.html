@@ -5,9 +5,7 @@
 
 {% block content %}
 <div class="stack-lg" id="metronome">
-  {% call ui.section(id="met-top") %}
-    {{ ui.segmented_links("Tools", [("/tuner", "Tuner", False), ("/metronome", "Metronome", True)]) }}
-  {% endcall %}
+  {% set tool = "metronome" %}{% include "partials/tools_nav.html" %}
   <div class="countdown">
     <p class="countdown-time"><output id="met-bpm" aria-live="polite">{{ bpm }}</output></p>
   </div>
