@@ -304,3 +304,10 @@ access) is done in the homelab repo.
 - Added 7 tests to `backend/tests/js/fretboard.test.js`: width/height, 6 string shapes, y1 range,
   13 fret shapes (maxFret 12), fb-nut on first fret, x1 formula with 1e-9 tolerance, no extra shapes.
 - `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L04: fretboardModel part 2 (inlays)
+- Appended inlay shapes after frets in `fretboardModel`: `{kind:"inlay", cx: fretX(f, maxFret), cy: 85, r: 4, cls:"fb-inlay"}`
+  for f in 3, 5, 7, 9, 15 (only when f ≤ maxFret), plus two at f=12 with cy 59 and 111.
+- Updated shape-kind assertion test (now includes "inlay"). Added 5 tests: maxFret 12 → 6 inlays,
+  maxFret 15 → 7 inlays, maxFret 4 → 1 inlay, fret-12 inlays have cy 59/111, inlay field validation.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

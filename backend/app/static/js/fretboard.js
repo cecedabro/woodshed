@@ -86,5 +86,16 @@ export function fretboardModel(positions, maxFret = 15, labels = "note") {
     });
   }
 
+  // inlays (L04)
+  const inlayFrets = [3, 5, 7, 9, 15];
+  for (const f of inlayFrets) {
+    if (f > maxFret) continue;
+    shapes.push({ kind: "inlay", cx: fretX(f, maxFret), cy: 85, r: 4, cls: "fb-inlay" });
+  }
+  if (12 <= maxFret) {
+    shapes.push({ kind: "inlay", cx: fretX(12, maxFret), cy: 59, r: 4, cls: "fb-inlay" });
+    shapes.push({ kind: "inlay", cx: fretX(12, maxFret), cy: 111, r: 4, cls: "fb-inlay" });
+  }
+
   return { width: WIDTH, height: HEIGHT, shapes };
 }

@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/fretboard.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fretPositions, positionsFor, fretboardModel } from "../../app/static/js/fretboard.js";
+import { fretPositions, positionsFor, fretboardModel, fretX } from "../../app/static/js/fretboard.js";
 
 // --- fretPositions: A minor_pentatonic, 12 frets ---
 
@@ -127,8 +127,50 @@ test('fret k has x1 === 30 + k * fw (tolerance 1e-9)', () => {
   }
 });
 
-test('fretboardModel([]) positions gives no other shapes', () => {
+test('fretboardModel([]) kinds are fret, inlay, string', () => {
   const m = fretboardModel([], 12);
   const kinds = new Set(m.shapes.map((s) => s.kind));
-  assert.deepEqual([...kinds].sort(), ["fret", "string"]);
+  assert.deepEqual([...kinds].sort(), ["fret", "inlay", "string"]);
+});
+
+// --- fretboardModel L04: inlays ---
+
+test('fretboardModel([], 12) has 6 inlay shapes', () => {
+  const m = fretboardModel([], 12);
+  const inlays = m.shapes.filter((s) => s.kind === "inlay");
+  assert.equal(inlays.length, 6);
+});
+
+test('fretboardModel([], 15) has 7 inlay shapes', () => {
+  const m = fretboardModel([], 15);
+  const inlays = m.shapes.filter((s) => s.kind === "inlay");
+  assert.equal(inlays.length, 7);
+});
+
+test('fretboardModel([], 4) has 1 inlay shape', () => {
+  const m = fretboardModel([], 4);
+  const inlays = m.shapes.filter((s) => s.kind === "inlay");
+  assert.equal(inlays.length, 1);
+});
+
+test('fret-12 inlays have cy 59 and 111', () => {
+  const m = fretboardModel([], 15);
+  const inlays = m.shapes.filter((s) => s.kind === "inlay");
+  const cy12 = inlays.filter((i) => Math.abs(i.cx - fretX(12, 15)) < 1e-9);
+  assert.equal(cy12.length, 2);
+  const cys = cy12.map((i) => i.cy).sort((a, b) => a - b);
+  assert.deepEqual(cys, [59, 111]);
+});
+
+test('inlay shapes have kind "inlay", cx from fretX, cy, r 4, cls "fb-inlay"', () => {
+  const m = fretboardModel([], 12);
+  const inlays = m.shapes.filter((s) => s.kind === "inlay");
+  assert.ok(inlays.length > 0);
+  for (const i of inlays) {
+    assert.equal(i.kind, "inlay");
+    assert.equal(i.r, 4);
+    assert.equal(i.cls, "fb-inlay");
+    assert.equal(typeof i.cx, "number");
+    assert.equal(typeof i.cy, "number");
+  }
 });
