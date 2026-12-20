@@ -32,7 +32,16 @@ export function chordTones(pc, quality) {
  *    push {bar: i, pc, root, quality, name: root + quality}.
  */
 export function chordsFor(progId, keyRoot) {
-  throw new Error("not implemented: L07");
+  const prog = PROGRESSIONS.find((p) => p.id === progId);
+  if (!prog) return [];
+  const key = rootIndex(keyRoot);
+  if (key < 0) return [];
+  return prog.bars.map((bar, i) => {
+    const [offset, quality] = bar;
+    const pc = (key + offset) % 12;
+    const root = NOTE_NAMES[pc];
+    return { bar: i, pc, root, quality, name: root + quality };
+  });
 }
 
 /**
