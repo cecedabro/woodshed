@@ -318,3 +318,11 @@ access) is done in the homelab repo.
 - Updated import in `fretboard.test.js` to include `stringY`. Updated the "kinds" assertion test to include "dot" (using non-empty positions).
 - Added 6 tests: dot count (35), root dot count (7), cx/cy coordinate checks, label modes ("note"/"degree"/"none"), and midi equality.
 - `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L06: chordTones implementation + tests
+- Implemented `chordTones(pc, quality)` in `backend/app/static/js/progressions.js`:
+  looks up `QUALITIES[quality]` offset array, maps `(pc + offset) % 12`, returns `[]` for unknown quality.
+- Created `backend/tests/js/progressions.test.js` with 7 tests covering: `PROGRESSIONS.length` is 7,
+  all 7 ids match, every progression `scale` is a valid `SCALES` id, and `chordTones(9,"7")` → `[9,1,4,7]`,
+  `(9,"m")` → `[9,0,4]`, `(0,"m7")` → `[0,3,7,10]`, `(11,"")` → `[11,3,6]`.
+- `make check` passes 670 tests at 96% coverage.

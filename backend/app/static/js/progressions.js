@@ -20,7 +20,9 @@ export const PROGRESSIONS = [
  * (9, "7") -> [9, 1, 4, 7]
  */
 export function chordTones(pc, quality) {
-  throw new Error("not implemented: L06");
+  const offsets = QUALITIES[quality];
+  if (!offsets) return [];
+  return offsets.map((o) => (pc + o) % 12);
 }
 
 /**
