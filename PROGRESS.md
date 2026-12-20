@@ -296,3 +296,11 @@ access) is done in the homelab repo.
   `positionsFor(64)` -> 4 positions across strings 2-5, `positionsFor(30)` -> `[]`,
   `positionsFor(64, 5)` -> `[{string:4,fret:5},{string:5,fret:0}]`.
 - `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L03: fretboardModel part 1 (strings + frets)
+- Implemented `fretboardModel` in `backend/app/static/js/fretboard.js`: returns `{width, height, shapes}`
+  with string shapes (`fb-string`, x1=30→710, y per string) and fret shapes (`fb-fret` / `fb-fret fb-nut`,
+  x spaced by `fw = (WIDTH-40)/maxFret` from 0..maxFret).
+- Added 7 tests to `backend/tests/js/fretboard.test.js`: width/height, 6 string shapes, y1 range,
+  13 fret shapes (maxFret 12), fb-nut on first fret, x1 formula with 1e-9 tolerance, no extra shapes.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

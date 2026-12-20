@@ -57,5 +57,34 @@ export function stringY(string) {
  * strings (L03), frets (L03), inlays (L04), dots (L05). Shape formats: docs/frontend.md §theory.
  */
 export function fretboardModel(positions, maxFret = 15, labels = "note") {
-  throw new Error("not implemented: L03");
+  const fw = (WIDTH - 40) / maxFret;
+  const shapes = [];
+
+  // strings (L03)
+  for (let s = 0; s < 6; s++) {
+    shapes.push({
+      kind: "string",
+      x1: NUT_X,
+      y1: stringY(s),
+      x2: 710,
+      y2: stringY(s),
+      cls: "fb-string",
+    });
+  }
+
+  // frets (L03)
+  for (let k = 0; k <= maxFret; k++) {
+    const x = NUT_X + k * fw;
+    const cls = k === 0 ? "fb-fret fb-nut" : "fb-fret";
+    shapes.push({
+      kind: "fret",
+      x1: x,
+      y1: 20,
+      x2: x,
+      y2: 150,
+      cls,
+    });
+  }
+
+  return { width: WIDTH, height: HEIGHT, shapes };
 }

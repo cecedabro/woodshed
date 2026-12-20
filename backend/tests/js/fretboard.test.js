@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/fretboard.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fretPositions, positionsFor } from "../../app/static/js/fretboard.js";
+import { fretPositions, positionsFor, fretboardModel } from "../../app/static/js/fretboard.js";
 
 // --- fretPositions: A minor_pentatonic, 12 frets ---
 
@@ -77,4 +77,58 @@ test('positionsFor(30) is []', () => {
 test('positionsFor(64, 5) deepEquals [{string:4,fret:5},{string:5,fret:0}]', () => {
   const pos = positionsFor(64, 5);
   assert.deepEqual(pos, [{ string: 4, fret: 5 }, { string: 5, fret: 0 }]);
+});
+
+// --- fretboardModel L03: strings + frets ---
+
+test('fretboardModel([]) width 720, height 170', () => {
+  const m = fretboardModel([], 12);
+  assert.equal(m.width, 720);
+  assert.equal(m.height, 170);
+});
+
+test('fretboardModel([]) has 6 string shapes', () => {
+  const m = fretboardModel([], 12);
+  const strings = m.shapes.filter((s) => s.kind === "string");
+  assert.equal(strings.length, 6);
+});
+
+test('string with y1 === 20 and string with y1 === 150 exist', () => {
+  const m = fretboardModel([], 12);
+  const strings = m.shapes.filter((s) => s.kind === "string");
+  const y1s = strings.map((s) => s.y1);
+  assert.ok(y1s.includes(20));
+  assert.ok(y1s.includes(150));
+});
+
+test('fretboardModel([]) has 13 fret shapes (maxFret 12)', () => {
+  const m = fretboardModel([], 12);
+  const frets = m.shapes.filter((s) => s.kind === "fret");
+  assert.equal(frets.length, 13);
+});
+
+test('first fret cls contains "fb-nut"', () => {
+  const m = fretboardModel([], 12);
+  const frets = m.shapes.filter((s) => s.kind === "fret");
+  assert.ok(frets[0].cls.includes("fb-nut"));
+});
+
+test('fret k has x1 === 30 + k * fw (tolerance 1e-9)', () => {
+  const maxFret = 12;
+  const fw = (720 - 40) / maxFret;
+  const m = fretboardModel([], maxFret);
+  const frets = m.shapes.filter((s) => s.kind === "fret");
+  for (let k = 0; k <= maxFret; k++) {
+    const expected = 30 + k * fw;
+    assert.ok(
+      Math.abs(frets[k].x1 - expected) < 1e-9,
+      `fret ${k}: x1=${frets[k].x1} expected ${expected}`
+    );
+  }
+});
+
+test('fretboardModel([]) positions gives no other shapes', () => {
+  const m = fretboardModel([], 12);
+  const kinds = new Set(m.shapes.map((s) => s.kind));
+  assert.deepEqual([...kinds].sort(), ["fret", "string"]);
 });
