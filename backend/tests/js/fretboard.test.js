@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/fretboard.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fretPositions, positionsFor, fretboardModel, fretX } from "../../app/static/js/fretboard.js";
+import { fretPositions, positionsFor, fretboardModel, fretX, stringY } from "../../app/static/js/fretboard.js";
 
 // --- fretPositions: A minor_pentatonic, 12 frets ---
 
@@ -127,10 +127,11 @@ test('fret k has x1 === 30 + k * fw (tolerance 1e-9)', () => {
   }
 });
 
-test('fretboardModel([]) kinds are fret, inlay, string', () => {
-  const m = fretboardModel([], 12);
+test('fretboardModel(fretPositions("A","minor_pentatonic",12)) kinds are dot, fret, inlay, string', () => {
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const m = fretboardModel(pos, 12);
   const kinds = new Set(m.shapes.map((s) => s.kind));
-  assert.deepEqual([...kinds].sort(), ["fret", "inlay", "string"]);
+  assert.deepEqual([...kinds].sort(), ["dot", "fret", "inlay", "string"]);
 });
 
 // --- fretboardModel L04: inlays ---
@@ -172,5 +173,59 @@ test('inlay shapes have kind "inlay", cx from fretX, cy, r 4, cls "fb-inlay"', (
     assert.equal(i.cls, "fb-inlay");
     assert.equal(typeof i.cx, "number");
     assert.equal(typeof i.cy, "number");
+  }
+});
+
+// --- fretboardModel L05: dots ---
+
+test('fretboardModel(fretPositions("A","minor_pentatonic",12), 12) has 35 dots', () => {
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const m = fretboardModel(pos, 12);
+  const dots = m.shapes.filter((s) => s.kind === "dot");
+  assert.equal(dots.length, 35);
+});
+
+test('fretboardModel(fretPositions("A","minor_pentatonic",12), 12) has 7 fb-dot is-root', () => {
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const m = fretboardModel(pos, 12);
+  const dots = m.shapes.filter((s) => s.kind === "dot" && s.cls.includes("is-root"));
+  assert.equal(dots.length, 7);
+});
+
+test('{string:5,fret:0} dot has cx 15, cy 20', () => {
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const m = fretboardModel(pos, 12);
+  const dots = m.shapes.filter((s) => s.kind === "dot");
+  const d = dots.find((dd) => dd.cx === 15 && dd.cy === 20);
+  assert.ok(d);
+});
+
+test('{string:0,fret:5} dot has cx 30 + 4.5*fw, cy 150', () => {
+  const maxFret = 12;
+  const fw = (720 - 40) / maxFret;
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const m = fretboardModel(pos, maxFret);
+  const dots = m.shapes.filter((s) => s.kind === "dot");
+  const expectedCx = 30 + 4.5 * fw;
+  const d = dots.find((dd) => Math.abs(dd.cx - expectedCx) < 1e-9 && dd.cy === 150);
+  assert.ok(d);
+});
+
+test('labels "note" → "A" for a root dot, "degree" → "1", "none" → ""', () => {
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const rootDotsNote = fretboardModel(pos, 12, "note").shapes.filter((s) => s.kind === "dot" && s.cls.includes("is-root"));
+  const rootDotsDegree = fretboardModel(pos, 12, "degree").shapes.filter((s) => s.kind === "dot" && s.cls.includes("is-root"));
+  const rootDotsNone = fretboardModel(pos, 12, "none").shapes.filter((s) => s.kind === "dot" && s.cls.includes("is-root"));
+  assert.equal(rootDotsNote[0].label, "A");
+  assert.equal(rootDotsDegree[0].label, "1");
+  assert.equal(rootDotsNone[0].label, "");
+});
+
+test('each dot midi equals its position midi', () => {
+  const pos = fretPositions("A", "minor_pentatonic", 12);
+  const m = fretboardModel(pos, 12);
+  const dots = m.shapes.filter((s) => s.kind === "dot");
+  for (let i = 0; i < dots.length; i++) {
+    assert.equal(dots[i].midi, pos[i].midi, `dot ${i} midi mismatch`);
   }
 });

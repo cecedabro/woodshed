@@ -97,5 +97,17 @@ export function fretboardModel(positions, maxFret = 15, labels = "note") {
     shapes.push({ kind: "inlay", cx: fretX(12, maxFret), cy: 111, r: 4, cls: "fb-inlay" });
   }
 
+  // dots (L05)
+  for (const p of positions) {
+    const cls = p.isRoot ? "fb-dot is-root" : "fb-dot";
+    let label = "";
+    if (labels === "note") {
+      label = p.isRoot ? p.note : "";
+    } else if (labels === "degree") {
+      label = String(p.degree);
+    }
+    shapes.push({ kind: "dot", cx: fretX(p.fret, maxFret), cy: stringY(p.string), r: 10, cls, label, midi: p.midi });
+  }
+
   return { width: WIDTH, height: HEIGHT, shapes };
 }

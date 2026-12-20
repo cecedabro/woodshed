@@ -311,3 +311,10 @@ access) is done in the homelab repo.
 - Updated shape-kind assertion test (now includes "inlay"). Added 5 tests: maxFret 12 → 6 inlays,
   maxFret 15 → 7 inlays, maxFret 4 → 1 inlay, fret-12 inlays have cy 59/111, inlay field validation.
 - `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L05: fretboardModel part 3 (dots per position)
+- Appended dot shapes after inlays in `fretboardModel`: `{kind:"dot", cx: fretX(f, maxFret), cy: stringY(s), r: 10, cls, label, midi}`
+  for each position in `positions` (cls: "fb-dot is-root" when `isRoot` else "fb-dot"; label: note name / degree / "" based on `labels` param).
+- Updated import in `fretboard.test.js` to include `stringY`. Updated the "kinds" assertion test to include "dot" (using non-empty positions).
+- Added 6 tests: dot count (35), root dot count (7), cx/cy coordinate checks, label modes ("note"/"degree"/"none"), and midi equality.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
