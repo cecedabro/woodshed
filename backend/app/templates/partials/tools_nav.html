@@ -1,0 +1,5 @@
+{#- Tools segmented control (SPEC 15.1). Set `tool` (the page's label, lower-cased) before including. -#}
+{% import "_ui.html" as ui %}
+{%- set links = [] %}
+{%- for href, label in TOOLS %}{% set _ = links.append((href, label, label | lower == tool)) %}{% endfor %}
+<div class="tools-nav">{{ ui.segmented_links("Tools", links) }}</div>

@@ -29,4 +29,8 @@
 
 .take-note-text {
   font-size: var(--fs-small);
+
+/* Tools segmented control (SPEC 15.1): five entries may not fit a phone, so it scrolls sideways. */
+.tools-nav {
+  overflow-x: auto;
 }
