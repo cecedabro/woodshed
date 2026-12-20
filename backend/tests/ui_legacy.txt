@@ -2,4 +2,3 @@
 # A migration task removes its lines. Never add lines.
 
 _macros.html
-legacy_base.html

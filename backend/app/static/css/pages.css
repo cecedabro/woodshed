@@ -14,6 +14,22 @@
 }
 
 
+.take {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--c-hair);
+}
+
+.take-meta {
+  font-size: var(--fs-small);
+  color: var(--c-dim);
+}
+
+.take-note-text {
+  font-size: var(--fs-small);
+
 /* Tools segmented control (SPEC 15.1): five entries may not fit a phone, so it scrolls sideways. */
 .tools-nav {
   overflow-x: auto;

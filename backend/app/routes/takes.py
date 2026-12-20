@@ -1,18 +1,24 @@
-"""Takes upload (SPEC 8.2).
+"""Takes: upload (SPEC 8.2), list actions and compare (SPEC 8.3, 8.4).
 
 Endpoints:
-    POST /api/items/{id}/takes   — record a take
+    POST /api/items/{id}/takes               — record a take
+    POST /items/{id}/takes/{tid}/note        — save the one-line note (HTMX, returns the row)
+    POST /items/{id}/takes/{tid}/_delete     — delete the take and its file
+    GET  /items/{id}/compare?a=&b=           — two takes side by side, older left
 """
 
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.media import TooLarge, save_upload
-from app.models import Take
+from app.media import TooLarge, delete_file, save_upload
+from app.models import Item, Take
+from app.templating import env, get_theme
 
 router = APIRouter()
 
@@ -132,3 +138,80 @@ async def create_take(
         "bpm": take.bpm,
         "recorded_at": take.recorded_at.isoformat(),
     }
+
+
+# ---------------------------------------------------------------------------
+# Take list actions (SPEC 8.3)
+# ---------------------------------------------------------------------------
+
+NOTE_MAX = 200
+
+
+def _get_take(db: Session, item_id: int, take_id: int) -> Take:
+    take = db.scalar(select(Take).where(Take.id == take_id, Take.item_id == item_id))
+    if take is None:
+        raise HTTPException(status_code=404, detail="Take not found")
+    return take
+
+
+@router.post("/items/{item_id}/takes/{take_id}/note", response_model=None)
+def save_take_note(
+    request: Request,
+    item_id: int,
+    take_id: int,
+    note: str = Form(default=""),
+    db: Session = Depends(get_db),
+) -> HTMLResponse | RedirectResponse:
+    """Save a one-line note (newlines collapsed, 200 chars max); returns the updated row."""
+    take = _get_take(db, item_id, take_id)
+    take.note = " ".join(note.split())[:NOTE_MAX]
+    db.commit()
+    db.refresh(take)
+    if request.headers.get("HX-Request") != "true":
+        return RedirectResponse(f"/items/{item_id}", status_code=303)
+    return HTMLResponse(env.get_template("partials/take_row.html").render(take=take))
+
+
+@router.post("/items/{item_id}/takes/{take_id}/_delete", response_model=None)
+def delete_take(
+    request: Request,
+    item_id: int,
+    take_id: int,
+    db: Session = Depends(get_db),
+) -> HTMLResponse | RedirectResponse:
+    """Delete the take row and its audio file."""
+    take = _get_take(db, item_id, take_id)
+    stored_name = take.stored_name
+    db.delete(take)
+    db.commit()
+    delete_file(request.app.state.settings.MEDIA_DIR, "takes", stored_name)
+    if request.headers.get("HX-Request") != "true":
+        return RedirectResponse(f"/items/{item_id}", status_code=303)
+    return HTMLResponse("")
+
+
+# ---------------------------------------------------------------------------
+# Compare (SPEC 8.4)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/items/{item_id}/compare", response_model=None)
+def compare_takes(request: Request, item_id: int, a: int, b: int) -> HTMLResponse:
+    """Show two takes of one item side by side, the older one on the left."""
+    with request.app.state.sessionmaker() as db:
+        item = db.scalar(select(Item).where(Item.id == item_id))
+        if item is None:
+            raise HTTPException(status_code=404, detail="Item not found")
+        first = _get_take(db, item_id, a)
+        second = _get_take(db, item_id, b)
+        left, right = sorted((first, second), key=lambda t: (t.recorded_at, t.id))
+        db.expunge_all()
+    return HTMLResponse(
+        env.get_template("takes_compare.html").render(
+            item=item,
+            left=left,
+            right=right,
+            active="items",
+            theme=get_theme(request.app),
+        )
+    )

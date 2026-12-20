@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.db import get_db
 from app.items_service import filter_items, get_item, group_by_status
 from app.media import TooLarge, delete_file, kind_for_filename, save_upload
-from app.models import Attachment, Item
+from app.models import Attachment, Item, Take
 from app.musicbrainz import MBUnavailable, build_query, search
 from app.stats import tempo_history
 from app.templating import env, get_theme
@@ -89,6 +89,13 @@ def get_item_page(request: Request, item_id: int) -> HTMLResponse | RedirectResp
                 select(Item).where(Item.id == item_id).options(joinedload(Item.attachments))
             )
             tempo = tempo_history(db, item_id)
+            takes = list(
+                db.scalars(
+                    select(Take)
+                    .where(Take.item_id == item_id)
+                    .order_by(Take.recorded_at.desc(), Take.id.desc())
+                )
+            )
         finally:
             db.close()
     if not item:
@@ -102,6 +109,7 @@ def get_item_page(request: Request, item_id: int) -> HTMLResponse | RedirectResp
             active="items",
             edit_link=edit_url,
             tempo_history=tempo,
+            takes=takes,
             has_cover=False,
             theme=get_theme(request.app),
         )
