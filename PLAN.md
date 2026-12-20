@@ -326,7 +326,7 @@ test file. Do not touch templates, routes or CSS in this run: Claude does those 
 
 ## By hand: Claude (H-tasks; the loop skips `[~]`)
 Pages, page glue, Web Audio and review. Marked `[x]` when done, in a commit of their own.
-- [~] H01: Shared tools nav (was T102): `app/tools.py` (ROOTS, SCALES, TOOLS, `parse_scale_params`), `partials/tools_nav.html`, used on `/tuner` and `/metronome`; `tests/test_tools.py`.
+- [x] H01: Shared tools nav (was T102): `app/tools.py` (ROOTS, SCALES, TOOLS, `parse_scale_params`), `partials/tools_nav.html`, used on `/tuner` and `/metronome`; `tests/test_tools.py`.
 - [~] H02: `fretboard-view.js` (`renderFretboard`, `markPlayed`) + fretboard CSS in `pages.css`, with a fake-DOM test (was T107). Needs L01–L05.
 - [~] H03: `/scales` page and `scales-page.js` (was T108, T109). Needs H01, H02, L27.
 - [~] H04: `jam.js` `JamPlayer` (Web Audio look-ahead player and the synth voices), fake-AudioContext test (was T115). Needs L12–L14.
