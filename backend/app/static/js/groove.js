@@ -22,7 +22,7 @@ export function voicing(chord) {
  * Sort by beat, then by VOICE_ORDER. Unknown style -> rock. Patterns: docs/frontend.md §jam.
  */
 export function barEvents(style, chord) {
-  const s = style === "shuffle" ? "shuffle" : "rock";
+  const isShuffle = style === "shuffle";
 
   const events = [];
 
@@ -36,15 +36,37 @@ export function barEvents(style, chord) {
     events.push({ beat, voice: "snare", dur: 0.1 });
   });
 
-  // hat at every half beat: 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5
-  for (let h = 0; h < 4; h += 0.5) {
-    events.push({ beat: h, voice: "hat", dur: 0.1 });
+  // hats
+  if (isShuffle) {
+    // shuffle: hat at k and k + 2/3 for k = 0..3 (8 hats)
+    for (let k = 0; k < 4; k++) {
+      events.push({ beat: k, voice: "hat", dur: 0.1 });
+      events.push({ beat: k + 2 / 3, voice: "hat", dur: 0.1 });
+    }
+  } else {
+    // rock: hat at every half beat: 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5
+    for (let h = 0; h < 4; h += 0.5) {
+      events.push({ beat: h, voice: "hat", dur: 0.1 });
+    }
   }
 
-  // bass on beats 0, 1, 2, 3 with midi: bassMidi(pc, 0), dur 0.9
-  [0, 1, 2, 3].forEach((beat) => {
-    events.push({ beat, voice: "bass", midi: bassMidi(chord.pc, 0), dur: 0.9 });
-  });
+  // bass on beats 0..3
+  if (isShuffle) {
+    // shuffle: steps [0, third, 7, sixth]
+    // third = 3 for qualities starting with "m", else 4
+    // sixth = 10 for those, else 9
+    const third = chord.quality.startsWith("m") ? 3 : 4;
+    const sixth = chord.quality.startsWith("m") ? 10 : 9;
+    const steps = [0, third, 7, sixth];
+    for (let b = 0; b < 4; b++) {
+      events.push({ beat: b, voice: "bass", midi: bassMidi(chord.pc, steps[b]), dur: 0.9 });
+    }
+  } else {
+    // rock: all on root
+    for (let b = 0; b < 4; b++) {
+      events.push({ beat: b, voice: "bass", midi: bassMidi(chord.pc, 0), dur: 0.9 });
+    }
+  }
 
   // comp at 0 and 2, midis: voicing(chord), dur 1.9
   [0, 2].forEach((beat) => {

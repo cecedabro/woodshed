@@ -103,3 +103,43 @@ test("barEvents unknown style 'swing' deepEquals rock", () => {
   const rock = barEvents("rock", chord);
   assert.deepEqual(swing, rock);
 });
+
+// --- barEvents shuffle ---
+
+test("barEvents shuffle A7 hats at 0, 2/3, 1, 5/3, 2, 8/3, 3, 11/3", () => {
+  const chord = { pc: 9, quality: "7" };
+  const events = barEvents("shuffle", chord);
+  const hatEvents = events.filter((e) => e.voice === "hat");
+  assert.equal(hatEvents.length, 8);
+  const hatBeats = hatEvents.map((e) => e.beat);
+  const expected = [0, 2 / 3, 1, 5 / 3, 2, 8 / 3, 3, 11 / 3];
+  for (let i = 0; i < expected.length; i++) {
+    assert.ok(Math.abs(hatBeats[i] - expected[i]) < 1e-9, `hat beat ${i}: expected ${expected[i]}, got ${hatBeats[i]}`);
+  }
+});
+
+test("barEvents shuffle A7 bass midis [33,37,40,42]", () => {
+  const chord = { pc: 9, quality: "7" };
+  const events = barEvents("shuffle", chord);
+  const bassEvents = events.filter((e) => e.voice === "bass");
+  assert.equal(bassEvents.length, 4);
+  const midis = bassEvents.map((e) => e.midi);
+  assert.deepEqual(midis, [33, 37, 40, 42]);
+});
+
+test("barEvents shuffle Am7 bass midis [33,36,40,43]", () => {
+  const chord = { pc: 9, quality: "m7" };
+  const events = barEvents("shuffle", chord);
+  const bassEvents = events.filter((e) => e.voice === "bass");
+  assert.equal(bassEvents.length, 4);
+  const midis = bassEvents.map((e) => e.midi);
+  assert.deepEqual(midis, [33, 36, 40, 43]);
+});
+
+test("barEvents shuffle A7 sorted by beat", () => {
+  const chord = { pc: 9, quality: "7" };
+  const events = barEvents("shuffle", chord);
+  for (let i = 1; i < events.length; i++) {
+    assert.ok(events[i].beat >= events[i - 1].beat, `events not sorted at index ${i}: beat ${events[i - 1].beat} > ${events[i].beat}`);
+  }
+});

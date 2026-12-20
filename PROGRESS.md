@@ -347,3 +347,8 @@ access) is done in the homelab repo.
 - Implemented `barEvents(style, chord)` in `backend/app/static/js/groove.js`: for rock (and unknown styles), generates kick at beats 0/2, snare at 1/3, hat at every half beat, bass on all 4 beats with `bassMidi(pc, 0)`, comp at beats 0/2 with `voicing(chord)`, sorted by beat then VOICE_ORDER. Drum events have dur 0.1, bass dur 0.9, comp dur 1.9, no midi on drums.
 - Added 5 tests to `backend/tests/js/groove.test.js`: event counts (18 total), beat 0 order (kick, hat, bass, comp), bass midis all 33, comp midis [57,61,64,67], unknown style "swing" equals "rock".
 - `make check` passes 685 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L11: barEvents shuffle implementation + tests
+- Updated `barEvents(style, chord)` in `backend/app/static/js/groove.js`: shuffle style now has hats at k and k + 2/3 for k = 0..3 (8 hats), and bass on beats 0..3 with steps `[0, third, 7, sixth]` where third = 3 / sixth = 10 for qualities starting with "m", else 4 / 9. Kick, snare, and comp same as rock. Rock unchanged (bass on all 4 beats with step 0).
+- Added 4 tests to `backend/tests/js/groove.test.js`: A7 shuffle hats at 0, 2/3, 1, 5/3, 2, 8/3, 3, 11/3 (tolerance 1e-9); A7 bass midis `[33,37,40,42]`; Am7 bass midis `[33,36,40,43]`; shuffle events sorted by beat.
+- `make check` passes 670 tests at 96% coverage.
