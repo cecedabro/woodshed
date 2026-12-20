@@ -278,3 +278,12 @@ access) is done in the homelab repo.
   values, segmented links) still pass with the new layout.
 - `make check` passes 635 tests at 96% coverage (pre-existing `recorder.test.js` failure
   unrelated to this task).
+
+## L01: fretPositions implementation + tests
+- Implemented `fretPositions(root, scaleId, maxFrt)` in `backend/app/static/js/fretboard.js`:
+  iterates strings 0..5 and frets 0..maxFret, keeps notes in the scale via `inScale()`,
+  returns `{string, fret, midi, note, degree, isRoot}` ordered by string then fret.
+- Created `backend/tests/js/fretboard.test.js` with 8 tests covering: count (35), root count (7),
+  root positions, first entry structure, maxFret 15 boundary, C major (48), E blues (42),
+  and unknown scale returning `[]`.
+- `make check` passes 647 tests at 96% coverage.

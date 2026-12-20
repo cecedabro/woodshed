@@ -9,7 +9,17 @@ import { TUNING, inScale, degreeOf, midiName, rootIndex } from "./theory.js";
  * Order: by string, then fret. Unknown scale -> [].
  */
 export function fretPositions(root, scaleId, maxFret = 15) {
-  throw new Error("not implemented: L01");
+  const result = [];
+  for (let s = 0; s < 6; s++) {
+    for (let f = 0; f <= maxFret; f++) {
+      const midi = TUNING[s] + f;
+      if (!inScale(midi, root, scaleId)) continue;
+      const deg = degreeOf(midi, root, scaleId);
+      if (deg === null) continue;
+      result.push({ string: s, fret: f, midi, note: midiName(midi).name, degree: deg, isRoot: deg === 1 });
+    }
+  }
+  return result;
 }
 
 /**
