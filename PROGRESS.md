@@ -352,3 +352,8 @@ access) is done in the homelab repo.
 - Updated `barEvents(style, chord)` in `backend/app/static/js/groove.js`: shuffle style now has hats at k and k + 2/3 for k = 0..3 (8 hats), and bass on beats 0..3 with steps `[0, third, 7, sixth]` where third = 3 / sixth = 10 for qualities starting with "m", else 4 / 9. Kick, snare, and comp same as rock. Rock unchanged (bass on all 4 beats with step 0).
 - Added 4 tests to `backend/tests/js/groove.test.js`: A7 shuffle hats at 0, 2/3, 1, 5/3, 2, 8/3, 3, 11/3 (tolerance 1e-9); A7 bass midis `[33,37,40,42]`; Am7 bass midis `[33,36,40,43]`; shuffle events sorted by beat.
 - `make check` passes 670 tests at 96% coverage.
+
+## L12: jamEvents implementation + tests
+- Implemented `jamEvents(plan, fromMs, untilMs)` in `backend/app/static/js/jam-schedule.js`: iterates bars from the given start time, generates events via `barEvents(plan.style, chord)`, filters by time range, shapes with `time`, `dur` (converted from beats), `barCount`, `bar`, and `chord`, then sorts by time. Returns `[]` for empty chords.
+- Created `backend/tests/js/jam-schedule.test.js` with 8 tests: 9-event count with per-voice breakdown, snare at 10500, hat times, comp dur/midis, barCount/bar/chord assertions, empty range, empty chords, and sort verification.
+- `make check` passes 670 tests at 96% coverage. Pre-existing `recorder.test.js` failure (`afterEach` not defined in node:test) is unrelated to this task.

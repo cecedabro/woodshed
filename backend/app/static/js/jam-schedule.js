@@ -12,7 +12,29 @@ import { chordsFor } from "./progressions.js";
  * 4. sort by time (stable). Empty chords -> [].
  */
 export function jamEvents(plan, fromMs, untilMs) {
-  throw new Error("not implemented: L12");
+  if (!plan.chords || plan.chords.length === 0) return [];
+
+  const beatMs = 60000 / plan.bpm;
+  const barMs = 4 * beatMs;
+  let barCount = Math.floor((fromMs - plan.startTime) / barMs);
+  if (barCount < 0) barCount = 0;
+
+  const result = [];
+  for (let bc = barCount; ; bc++) {
+    const barStart = plan.startTime + bc * barMs;
+    if (barStart >= untilMs) break;
+
+    const chord = plan.chords[bc % plan.chords.length];
+    for (const e of barEvents(plan.style, chord)) {
+      const time = plan.startTime + (bc * 4 + e.beat) * beatMs;
+      if (time >= fromMs && time < untilMs) {
+        result.push({ ...e, time, dur: e.dur * beatMs / 1000, barCount: bc, bar: bc % plan.chords.length, chord });
+      }
+    }
+  }
+
+  result.sort((a, b) => a.time - b.time);
+  return result;
 }
 
 /** {startTime: now, bpm, style, chords: chordsFor(progression, key)} from saved prefs (L14). */
