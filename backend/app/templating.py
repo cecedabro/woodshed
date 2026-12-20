@@ -59,6 +59,15 @@ def local_time(dt: datetime) -> str:
 env.filters["local_time"] = local_time
 
 
+def mmss(seconds: int) -> str:
+    """Render a duration in seconds as 'm:ss' (65 -> '1:05')."""
+    minutes, secs = divmod(max(int(seconds), 0), 60)
+    return f"{minutes}:{secs:02d}"
+
+
+env.filters["mmss"] = mmss
+
+
 def notes_br(text: str) -> str:
     """Escape HTML then convert newlines to <br> tags.
 

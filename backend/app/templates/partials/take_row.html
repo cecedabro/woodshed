@@ -1,0 +1,18 @@
+{% import "_ui.html" as ui %}
+<div class="take" id="take-{{ take.id }}">
+  <div class="spread">
+    <p class="take-meta">{{ take.recorded_at|local_time }} · {{ take.duration_seconds|mmss }}{% if take.bpm %} · {{ take.bpm }} BPM{% endif %}</p>
+  </div>
+  <audio class="audio" controls preload="none">
+    <source src="/media/take/{{ take.id }}" type="{{ take.content_type }}">
+  </audio>
+  <form class="take-note" method="post" action="/items/{{ take.item_id }}/takes/{{ take.id }}/note"
+        hx-post="/items/{{ take.item_id }}/takes/{{ take.id }}/note" hx-target="#take-{{ take.id }}" hx-swap="outerHTML">
+    {{ ui.field("note", "Note", value=take.note, attrs={"id": "take-note-" ~ take.id, "maxlength": "200"}) }}
+    {{ ui.button("Save note", size="small", type="submit") }}
+  </form>
+  <form method="post" action="/items/{{ take.item_id }}/takes/{{ take.id }}/_delete"
+        hx-post="/items/{{ take.item_id }}/takes/{{ take.id }}/_delete" hx-target="#take-{{ take.id }}" hx-swap="outerHTML">
+    {{ ui.button("Delete", kind="ghost", size="small", type="submit", icon_name="trash", attrs={"aria-label": "Delete take from " ~ (take.recorded_at|local_time)}) }}
+  </form>
+</div>
