@@ -119,3 +119,12 @@ export function scaleSummary(root, scaleId) {
   const display = scale.name.toLowerCase();
   return `${root} ${display}: ${notes.join(" ")}`;
 }
+
+/**
+ * Query string for /scales and /listen (L27).
+ * Steps: 1. new URLSearchParams with root then scale. 2. return "?" + params.toString().
+ * ("C#", "blues") -> "?root=C%23&scale=blues"
+ */
+export function scalesQuery(root, scaleId) {
+  throw new Error("not implemented: L27");
+}
