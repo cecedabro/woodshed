@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/progressions.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PROGRESSIONS, chordTones, chordsFor } from "../../app/static/js/progressions.js";
+import { PROGRESSIONS, chordTones, chordsFor, scaleLink } from "../../app/static/js/progressions.js";
 import { SCALES } from "../../app/static/js/theory.js";
 
 // --- PROGRESSIONS: count and ids ---
@@ -70,4 +70,28 @@ test('chordsFor("rock_145","G")[0] deepEquals {bar:0, pc:7, root:"G", quality:""
 
 test('chordsFor("nonexistent","C") returns []', () => {
   assert.deepEqual(chordsFor("nonexistent", "C"), []);
+});
+
+// --- scaleLink ---
+
+test('scaleLink("blues12","A","scales") is "/scales?root=A&scale=blues"', () => {
+  assert.equal(scaleLink("blues12", "A", "scales"), "/scales?root=A&scale=blues");
+});
+
+test('scaleLink("minor_rock","C#","listen") is "/listen?root=C%23&scale=minor_pentatonic"', () => {
+  assert.equal(scaleLink("minor_rock", "C#", "listen"), "/listen?root=C%23&scale=minor_pentatonic");
+});
+
+test('scaleLink("mixo_vamp","G","scales") ends with "scale=mixolydian"', () => {
+  const result = scaleLink("mixo_vamp", "G", "scales");
+  assert.ok(result.endsWith("scale=mixolydian"), `${result} does not end with scale=mixolydian`);
+});
+
+test('scaleLink("nonexistent","C","scales") is "/scales"', () => {
+  assert.equal(scaleLink("nonexistent", "C", "scales"), "/scales");
+});
+
+test('scaleLink("blues12","A","other") starts with "/scales?"', () => {
+  const result = scaleLink("blues12", "A", "other");
+  assert.ok(result.startsWith("/scales?"), `${result} does not start with /scales?`);
 });

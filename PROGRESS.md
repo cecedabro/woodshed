@@ -326,3 +326,13 @@ access) is done in the homelab repo.
   all 7 ids match, every progression `scale` is a valid `SCALES` id, and `chordTones(9,"7")` → `[9,1,4,7]`,
   `(9,"m")` → `[9,0,4]`, `(0,"m7")` → `[0,3,7,10]`, `(11,"")` → `[11,3,6]`.
 - `make check` passes 670 tests at 96% coverage.
+
+## L08: scaleLink implementation + tests
+- Implemented `scaleLink(progId, keyRoot, page)` in `backend/app/static/js/progressions.js`:
+  looks up the progression by id, defaults page to "scales" unless "listen", URL-encodes
+  params via `URLSearchParams`. Unknown progression returns `"/scales"` (or `"/listen"`
+  when page is "listen").
+- Added 5 tests to `backend/tests/js/progressions.test.js`: blues12/A/scales exact match,
+  minor_rock/C#/listen URL-encoding, mixo_vamp/G ending check, unknown progression, and
+  non-standard page treated as scales.
+- `make check` passes 675 tests at 96% coverage.

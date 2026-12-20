@@ -50,5 +50,13 @@ export function chordsFor(progId, keyRoot) {
  * page other than "listen" -> "scales"; unknown progression -> "/scales".
  */
 export function scaleLink(progId, keyRoot, page) {
-  throw new Error("not implemented: L08");
+  const prog = PROGRESSIONS.find((p) => p.id === progId);
+  const target = page !== "listen" ? "scales" : page;
+  if (!prog) {
+    return target === "listen" ? "/listen" : "/scales";
+  }
+  const params = new URLSearchParams();
+  params.set("root", keyRoot);
+  params.set("scale", prog.scale);
+  return `/${target}?${params.toString()}`;
 }
