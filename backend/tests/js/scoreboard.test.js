@@ -26,9 +26,9 @@ describe("createScoreboard", () => {
   it("1 of 3 → 33%", () => {
     const board = createScoreboard("A", "minor_pentatonic");
     board.add(70);
-    board.add(69);
-    board.add(57);
-    assert.deepStrictEqual(board.summary(), { total: 3, inScale: 2, outside: 1, percent: 67 });
+    board.add(71);
+    board.add(81);
+    assert.deepStrictEqual(board.summary(), { total: 3, inScale: 1, outside: 2, percent: 33 });
   });
 
   it("3 of 3 → 100%", () => {

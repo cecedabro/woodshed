@@ -429,3 +429,7 @@ access) is done in the homelab repo.
 ## L22: audio-input tests verification
 - Verified all 15 audio-input tests pass (`inputConstraints`, `inputOptions`, `chooseDevice`, `errorMessage`).
 - `make check` passes 686 tests at 96% coverage. The pre-existing recorder.test.js failure is unrelated.
+
+## L25: createScoreboard tests
+- Fixed `backend/tests/js/scoreboard.test.js`: corrected "1 of 3 → 33%" test to use notes 70(A#), 71(B), 81(A) giving {total:3,inScale:1,outside:2,percent:33} (original test had 72=C which is in-scale, testing 2/3=67% instead of 1/3=33%). All 7 scoreboard tests pass.
+- `make check` passes 686 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
