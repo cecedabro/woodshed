@@ -39,5 +39,10 @@ export function jamEvents(plan, fromMs, untilMs) {
 
 /** {startTime: now, bpm, style, chords: chordsFor(progression, key)} from saved prefs (L14). */
 export function jamPlan(prefs, now) {
-  throw new Error("not implemented: L14");
+  return {
+    startTime: now,
+    bpm: prefs.bpm,
+    style: prefs.style,
+    chords: chordsFor(prefs.progression, prefs.key),
+  };
 }

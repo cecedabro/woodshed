@@ -361,3 +361,8 @@ access) is done in the homelab repo.
 ## L13: More jamEvents tests
 - Added 6 tests to `backend/tests/js/jam-schedule.test.js`: multi-bar window `[12000,14000)` verifies 18 events with barCount 1/bar 1; bar 12 cycle verifies barCount 12, bar 0, chord A7; spanning window `[13000,15000)` confirms bars 1 and 2 present; adjacent windows `[10000,12345)` + `[12345,20000)` verify partition property (same events, none duplicated); bpm:60 snare timing at 11000; window before startTime returns `[]`. No code changes needed—`jamEvents` in `jam-schedule.js` handles all cases correctly.
 - `make check` passes 670 tests at 96% coverage.
+
+## L14: jamPlan implementation + tests
+- Implemented `jamPlan(prefs, now)` in `backend/app/static/js/jam-schedule.js`: returns `{startTime: now, bpm, style, chords: chordsFor(prefs.progression, prefs.key)}`, using `chordsFor` for chord generation.
+- Added 3 tests to `backend/tests/js/jam-schedule.test.js`: jamPlan with blues12/A returns 12 chords first named A7 with correct startTime/bpm/style; jamPlan with minor_rock/E returns 4 chords [Em, D, C, D]; jamPlan with unknown progression returns `chords: []`.
+- `make check` passes 670 tests at 96% coverage.

@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/jam-schedule.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { jamEvents } from "../../app/static/js/jam-schedule.js";
+import { jamEvents, jamPlan } from "../../app/static/js/jam-schedule.js";
 import { chordsFor } from "../../app/static/js/progressions.js";
 
 const plan = { startTime: 10_000, bpm: 120, style: "rock", chords: chordsFor("blues12", "A") };
@@ -129,4 +129,28 @@ test("bpm: 60, snare of bar 0 at 11000", () => {
 test("[0,10000) is []", () => {
   const events = jamEvents(plan, 0, 10000);
   assert.deepEqual(events, []);
+});
+
+// L14 tests
+test("jamPlan basics: startTime 5000, bpm 100, style rock, 12 chords, first named A7", () => {
+  const result = jamPlan({ key: "A", progression: "blues12", style: "rock", bpm: 100 }, 5000);
+  assert.equal(result.startTime, 5000);
+  assert.equal(result.bpm, 100);
+  assert.equal(result.style, "rock");
+  assert.equal(result.chords.length, 12);
+  assert.equal(result.chords[0].name, "A7");
+});
+
+test("jamPlan key E with minor_rock gives chords Em D C D", () => {
+  const result = jamPlan({ key: "E", progression: "minor_rock", style: "rock", bpm: 80 }, 0);
+  assert.equal(result.chords.length, 4);
+  assert.equal(result.chords[0].name, "Em");
+  assert.equal(result.chords[1].name, "D");
+  assert.equal(result.chords[2].name, "C");
+  assert.equal(result.chords[3].name, "D");
+});
+
+test("jamPlan unknown progression gives chords: []", () => {
+  const result = jamPlan({ key: "A", progression: "nonexistent", style: "rock", bpm: 100 }, 5000);
+  assert.deepEqual(result.chords, []);
 });
