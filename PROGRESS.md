@@ -418,6 +418,7 @@ access) is done in the homelab repo.
 - Implemented `errorMessage(error)` in `backend/app/static/js/audio-input.js`: returns permission text for `NotAllowedError`/`SecurityError`, unavailable text for `NotFoundError`/`OverconstrainedError`, default text for `null`/unknown names.
 - Added 7 tests to `backend/tests/js/audio-input.test.js`: all four error name categories, `null`, unknown name, empty object.
 - All 15 audio-input tests pass, `make check` clean (686 tests, 96% coverage).
+- Verified: `cd backend && node --test tests/js/audio-input.test.js` passes all 15 tests; `make check` passes 686 tests at 96.33% coverage. Marked L23 complete in PLAN.md.
 
 ## L24: createNoteTracker in note-tracker.js
 - Implemented `push(freq | null, a4 = 440)` in `backend/app/static/js/note-tracker.js`: tracks consecutive same-MIDI readings (`STABLE=3`) to emit "on" events, null pairs to emit "off", and 3 consecutive different-MIDI readings to swap notes without "off".
