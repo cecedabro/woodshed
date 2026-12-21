@@ -4,12 +4,17 @@ export const MAX_MARKERS = 20;
 
 /** 0.25..1.5, rounded to 2 decimals; NaN -> 1 (L17). */
 export function clampRate(r) {
-  throw new Error("not implemented: L17");
+  if (typeof r !== "number" || isNaN(r)) return 1;
+  return Math.round(Math.max(0.25, Math.min(1.5, r)) * 100) / 100;
 }
 
 /** Seconds -> "m:ss", seconds floored; negative or NaN -> "0:00" (L17). */
 export function formatTime(seconds) {
-  throw new Error("not implemented: L17");
+  if (typeof seconds !== "number" || isNaN(seconds) || seconds < 0) return "0:00";
+  const totalSeconds = Math.floor(seconds);
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
 /** New sorted list; rules in docs/frontend.md §ear (L18). Never changes `list`. */

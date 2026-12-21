@@ -376,3 +376,9 @@ access) is done in the homelab repo.
 - Implemented `createLooper()` in `backend/app/static/js/looper.js`: returns `{a, b, setA(t), setB(t), clear(), active(), wrap(currentTime)}`. `setA` sets a and clears b if b < a + MIN_LOOP (0.5). `setB` returns false when a is null or t < a + MIN_LOOP, else sets b and returns true. `active()` is true when both set. `wrap` returns a when active and currentTime >= b, else null.
 - Created `backend/tests/js/looper.test.js` with 8 tests covering: initial state, setB before setA, setB rejection near a, setB acceptance, wrap boundaries, setA clearing b, setA keeping b when far, and clear().
 - `make check` passes 670 tests at 96% coverage. Pre-existing `recorder.test.js` failure is unrelated.
+
+## L17: clampRate and formatTime implementation + tests
+- Implemented `clampRate(r)` in `backend/app/static/js/ear-player.js`: clamps to [0.25, 1.5], rounds to 2 decimals, NaN/non-number → 1.
+- Implemented `formatTime(seconds)` in `ear-player.js`: floors seconds, formats as "m:ss" with zero-padded minutes when < 10; negative/NaN → "0:00".
+- Created `backend/tests/js/ear-player.test.js` with 13 tests covering RATES, all clampRate cases, and all formatTime cases.
+- `make check` passes 670 tests at 96% coverage.
