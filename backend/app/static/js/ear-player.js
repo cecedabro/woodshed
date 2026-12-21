@@ -19,12 +19,27 @@ export function formatTime(seconds) {
 
 /** New sorted list; rules in docs/frontend.md §ear (L18). Never changes `list`. */
 export function addMarker(list, t, label) {
-  throw new Error("not implemented: L18");
+  if (list.length >= MAX_MARKERS) return list;
+  const roundedT = Math.round(t * 10) / 10;
+  const trimmed = (label ?? "").trim();
+  const markerLabel = trimmed || "Mark";
+  // Check if a marker within 0.5s already exists
+  const existingIdx = list.findIndex(m => Math.abs(m.t - roundedT) < 0.5);
+  if (existingIdx !== -1) {
+    const result = list.map((m, i) =>
+      i === existingIdx ? { ...m, label: markerLabel } : m
+    );
+    return result;
+  }
+  const newMarker = { t: roundedT, label: markerLabel };
+  const result = [...list, newMarker].sort((a, b) => a.t - b.t);
+  return result;
 }
 
 /** New list without `index`; out of range -> the same list (L18). */
 export function removeMarker(list, index) {
-  throw new Error("not implemented: L18");
+  if (index < 0 || index >= list.length) return list;
+  return list.filter((_, i) => i !== index);
 }
 
 /** Key `woodshed_markers_<id>`; anything but an array of {t: number, label: string} -> [] (L19). */

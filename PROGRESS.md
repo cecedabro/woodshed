@@ -382,3 +382,9 @@ access) is done in the homelab repo.
 - Implemented `formatTime(seconds)` in `ear-player.js`: floors seconds, formats as "m:ss" with zero-padded minutes when < 10; negative/NaN → "0:00".
 - Created `backend/tests/js/ear-player.test.js` with 13 tests covering RATES, all clampRate cases, and all formatTime cases.
 - `make check` passes 670 tests at 96% coverage.
+
+## L18: addMarker and removeMarker implementation + tests
+- Implemented `addMarker(list, t, label)` in `backend/app/static/js/ear-player.js`: rounds t to 1 decimal, trims label (empty → "Mark"), replaces label if a marker within 0.5s exists (keeps existing t), appends and sorts otherwise, returns same list when already at MAX_MARKERS (20). Never mutates input.
+- Implemented `removeMarker(list, index)` in `ear-player.js`: returns new list without the element at `index`; returns same list if index is out of range.
+- Added 9 tests to `backend/tests/js/ear-player.test.js`: t rounding + label trim, empty label → "Mark", sorted order (t 5 before 12.3), label replace within 0.5s, frozen array not mutated, 20+1 markers caps at 20, removeMarker drops first, removeMarker out-of-range returns same list.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

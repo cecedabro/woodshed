@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/ear-player.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RATES, clampRate, formatTime } from "../../app/static/js/ear-player.js";
+import { RATES, clampRate, formatTime, addMarker, removeMarker } from "../../app/static/js/ear-player.js";
 
 test("RATES deepEquals [0.5,0.6,0.7,0.8,0.9,1]", () => {
   assert.deepStrictEqual(RATES, [0.5, 0.6, 0.7, 0.8, 0.9, 1]);
@@ -54,4 +54,61 @@ test("formatTime(-3) -> '0:00'", () => {
 
 test("formatTime(NaN) -> '0:00'", () => {
   assert.strictEqual(formatTime(NaN), "0:00");
+});
+
+test("addMarker([], 12.34, '  Solo ') -> [{t:12.3,label:'Solo'}]", () => {
+  assert.deepStrictEqual(addMarker([], 12.34, "  Solo "), [{ t: 12.3, label: "Solo" }]);
+});
+
+test("addMarker([], 5, '') -> [{t:5,label:'Mark'}]", () => {
+  assert.deepStrictEqual(addMarker([], 5, ""), [{ t: 5, label: "Mark" }]);
+});
+
+test("addMarker([], 5, '   ') -> [{t:5,label:'Mark'}]", () => {
+  assert.deepStrictEqual(addMarker([], 5, "   "), [{ t: 5, label: "Mark" }]);
+});
+
+test("addMarker([{t:12.3,label:'x'}], 5, 'y') gives [5, 12.3] order", () => {
+  assert.deepStrictEqual(addMarker([{ t: 12.3, label: "x" }], 5, "y"), [{ t: 5, label: "y" }, { t: 12.3, label: "x" }]);
+});
+
+test("addMarker([{t:12.3,label:'x'}], 12.5, 'y') replaces label, keeps length 1", () => {
+  const list = [{ t: 12.3, label: "x" }];
+  const result = addMarker(list, 12.5, "y");
+  assert.strictEqual(result.length, 1);
+  assert.strictEqual(result[0].t, 12.3);
+  assert.strictEqual(result[0].label, "y");
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].label, "x");
+});
+
+test("addMarker does not change frozen input array", () => {
+  const frozen = Object.freeze([{ t: 12.3, label: "x" }]);
+  const result = addMarker(frozen, 5, "y");
+  assert.strictEqual(result.length, 2);
+  assert.strictEqual(frozen.length, 1);
+});
+
+test("addMarker 20 markers at t 0..19 plus one at 50 -> length stays 20", () => {
+  let list = [];
+  for (let i = 0; i < 20; i++) {
+    list = addMarker(list, i, `m${i}`);
+  }
+  assert.strictEqual(list.length, 20);
+  const result = addMarker(list, 50, "m50");
+  assert.strictEqual(result.length, 20);
+});
+
+test("removeMarker(list, 0) drops first, input unchanged", () => {
+  const list = [{ t: 5, label: "a" }, { t: 12.3, label: "b" }];
+  const result = removeMarker(list, 0);
+  assert.strictEqual(result.length, 1);
+  assert.strictEqual(result[0].t, 12.3);
+  assert.strictEqual(list.length, 2);
+});
+
+test("removeMarker(list, 9) on 2-item list returns same list", () => {
+  const list = [{ t: 5, label: "a" }, { t: 12.3, label: "b" }];
+  const result = removeMarker(list, 9);
+  assert.strictEqual(result, list);
 });
