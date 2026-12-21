@@ -25,6 +25,7 @@
         {% call ui.group() %}
           {{ ui.row("Kind", value=item.kind|capitalize) }}
           {{ ui.row("Artist", value=item.artist) }}
+          {% if item.year %}{{ ui.row("Year", value=item.year) }}{% endif %}
           {{ ui.row("Status", value=item.status|capitalize) }}
           {% if item.current_bpm %}
             {{ ui.row("Current BPM", value=item.current_bpm) }}

@@ -51,3 +51,10 @@
 .fb-dot.is-played { fill: var(--c-ok); stroke: var(--c-text); stroke-width: 2; }
 .fb-dot-label { fill: var(--c-text); font-size: var(--fs-small); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .fb-dot.is-root + .fb-dot-label { fill: var(--c-on-accent); }
+
+/* Progress chart on a phone: the 720-wide SVG is drawn at about half size, so its labels are
+   set larger (in SVG units) and every other week label is hidden. */
+@media (max-width: 40rem) {
+  .progress-svg .chart-label { font-size: calc(var(--fs-title) * 1.25); }
+  .progress-svg .chart-week-alt { display: none; }
+}

@@ -256,3 +256,24 @@ def test_destructive_buttons_ask_first(client: TestClient, db: Session) -> None:
     assert "hx-confirm=" in take_row
     app_js = (Path(__file__).resolve().parents[1] / "app" / "static" / "js" / "app.js").read_text()
     assert "data-confirm" in app_js or "dataset.confirm" in app_js
+
+
+# ---------------------------------------------------------------- walkthrough fixes
+
+
+def test_item_page_shows_year(client: TestClient, db: Session) -> None:
+    item = Item(kind="song", title="Pride and Joy", status="learning", notes="", year=1983)
+    db.add(item)
+    db.commit()
+    html = client.get(f"/items/{item.id}").text
+    assert re.search(r'row-title">Year</span>.*?row-value">1983<', html, re.S)
+    plain = _item(db)
+    assert "row-title\">Year<" not in client.get(f"/items/{plain.id}").text
+
+
+def test_progress_chart_marks_alternate_week_labels(client: TestClient) -> None:
+    html = client.get("/progress").text
+    weeks = re.findall(r'<text class="chart-label chart-week([^"]*)"', html)
+    assert len(weeks) == 12
+    assert weeks[-1] == "", "this week's label always shows"
+    assert sum(1 for w in weeks if "chart-week-alt" in w) == 6
