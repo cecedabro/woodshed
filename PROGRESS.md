@@ -424,6 +424,7 @@ access) is done in the homelab repo.
 - Implemented `push(freq | null, a4 = 440)` in `backend/app/static/js/note-tracker.js`: tracks consecutive same-MIDI readings (`STABLE=3`) to emit "on" events, null pairs to emit "off", and 3 consecutive different-MIDI readings to swap notes without "off".
 - Created `backend/tests/js/note-tracker.test.js` with 8 tests covering: 3×110→on, 4th×110→null, 110,110,82.41,110,110,110 five nulls+on, after-on one null→null two nulls→off, after-on 82.41×3→on E2 without off, 110,110,null,110,110 all null, 440,446,440 same-MIDI on, 432/432 custom a4.
 - All 8 tests pass, `make check` clean (686 tests, 96% coverage).
+- Verified: `cd backend && node --test tests/js/note-tracker.test.js` passes 8/8; `make check` passes 686 tests, 96.33% coverage (pre-existing recorder.test.js `ReferenceError: afterEach is not defined` unrelated).
 
 ## L22: audio-input tests verification
 - Verified all 15 audio-input tests pass (`inputConstraints`, `inputOptions`, `chooseDevice`, `errorMessage`).
