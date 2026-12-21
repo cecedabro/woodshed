@@ -1,11 +1,13 @@
-"""Web app manifest (SPEC 10.3, docs/frontend.md §pwa).
+"""Web app manifest and service worker (SPEC 10.3, docs/frontend.md §pwa).
 
-Route: GET /manifest.webmanifest (open without login, so the browser can fetch it).
-Icons are drawn by scripts/make_icons.py; their content sits inside the maskable safe zone.
+Routes: GET /manifest.webmanifest, GET /sw.js
+Both are open without login (SPEC 2.3) so the browser can fetch them.
 """
 
+from pathlib import Path
+
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 router = APIRouter()
 
@@ -33,7 +35,22 @@ MANIFEST = {
     ],
 }
 
+_SW_PATH = Path(__file__).resolve().parents[1] / "static" / "sw.js"
+_SW_BYTES = _SW_PATH.read_bytes()
+
 
 @router.get("/manifest.webmanifest")
 def get_manifest() -> JSONResponse:
     return JSONResponse(MANIFEST, media_type="application/manifest+json")
+
+
+@router.get("/sw.js")
+def get_sw() -> Response:
+    return Response(
+        content=_SW_BYTES,
+        media_type="text/javascript",
+        headers={
+            "Service-Worker-Allowed": "/",
+            "Cache-Control": "no-cache",
+        },
+    )

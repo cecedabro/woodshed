@@ -444,3 +444,9 @@ access) is done in the homelab repo.
 - Implemented `scalesQuery(root, scaleId)` in `backend/app/static/js/theory.js`: builds a URL query string via `URLSearchParams`, returning `"?" + params.toString()` (URL-encodes sharps as `%23`).
 - Added 3 tests to `backend/tests/js/theory.test.js`: `("C#","blues")`→`"?root=C%23&scale=blues"`, `("A","minor_pentatonic")`→`"?root=A&scale=minor_pentatonic"`, `("F#","major")`→`"?root=F%23&scale=major"`.
 - All 49 theory tests pass, `make check` passes 686 tests at 96% coverage.
+
+## L28: Service worker (SPEC 10.3, docs/frontend.md §pwa)
+- Created `backend/app/static/sw.js`: on `install` calls `self.skipWaiting()`; on `fetch`, only GET requests with URL path starting with `/static/` use cache-first (cache name `woodshed-static-v1`: match, else fetch and put a clone); everything else is not intercepted (no `respondWith`).
+- Updated `backend/app/routes/pwa.py`: added `GET /sw.js` route serving the file's bytes with `Content-Type: text/javascript`, `Service-Worker-Allowed: /`, `Cache-Control: no-cache`. Already open without login via `OPEN_PATHS` in `app/auth.py:68`.
+- Created `backend/tests/test_sw.py`: 2 tests — anonymous and logged-in `GET /sw.js` → 200 with all three required headers and body containing `woodshed-static-v1` and `/static/`.
+- `make check` passes 688 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
