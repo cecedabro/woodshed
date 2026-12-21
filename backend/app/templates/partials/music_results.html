@@ -1,0 +1,23 @@
+{% import "_ui.html" as ui %}
+<div aria-live="polite">
+{% if error %}
+  {{ ui.alert(error, kind="error") }}
+{% elif not tracks %}
+  {{ ui.empty("No matches" if q else "The music library is empty", ("Nothing in the music library matches \u201c" ~ q ~ "\u201d.") if q else None, icon_name="search" if q else "music") }}
+{% else %}
+  {% call ui.group() %}
+    {% for t in tracks %}
+      {% set sub = t.artist ~ ((" \u00b7 " ~ t.album) if t.album else "") ~ ((" \u00b7 " ~ t.length) if t.length else "") %}
+      {% if t.id in in_woodshed %}
+        {{ ui.row(t.title, sub=sub, href="/items/" ~ in_woodshed[t.id], value="In Woodshed") }}
+      {% else %}
+        {% call ui.row(t.title, sub=sub) %}
+          <form method="post" action="/music/add/{{ t.id }}">
+            {{ ui.button("Add", type="submit", size="small", icon_name="plus", attrs={"aria-label": "Add " ~ t.title ~ " to Woodshed"}) }}
+          </form>
+        {% endcall %}
+      {% endif %}
+    {% endfor %}
+  {% endcall %}
+{% endif %}
+</div>

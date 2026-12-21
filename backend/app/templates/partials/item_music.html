@@ -1,0 +1,37 @@
+{% import "_ui.html" as ui %}
+<div id="item-music" hx-get="/items/{{ item.id }}/music"{% if poll %} hx-trigger="{{ poll }}"{% endif %} hx-swap="outerHTML">
+{% call ui.section("Music library") %}
+<div class="stack">
+  {% if track %}
+    {% call ui.group() %}
+      {{ ui.row("In your music library", sub=track.album ~ ((" \u00b7 " ~ track.length) if track.length else "")) }}
+    {% endcall %}
+    <div class="cluster">
+      {{ ui.link_button("Practise by ear", "/items/" ~ item.id ~ "/ear", size="small", icon_name="music") }}
+    </div>
+  {% elif error %}
+    {{ ui.alert(error, kind="error") }}
+  {% elif state %}
+    {% call ui.group() %}
+      {{ ui.row(state.label, sub=state.album or None, value=(state.timeleft ~ " left") if state.timeleft else None) }}
+      {% if state.state in ("downloading", "importing") %}
+        <div class="group-pad"><progress class="bar" value="{{ state.percent }}" max="100" aria-label="Downloaded: {{ state.percent }} percent">{{ state.percent }}%</progress></div>
+      {% endif %}
+    {% endcall %}
+    {% if state.state == "none" %}
+      <form hx-post="/items/{{ item.id }}/music/request" hx-target="#item-music" hx-swap="outerHTML">
+        {{ ui.button("Get this album in the music library", type="submit", size="small", icon_name="plus") }}
+      </form>
+    {% elif state.state == "done" %}
+      <p class="small">Waiting for the music library to pick it up.</p>
+    {% endif %}
+  {% elif can_request %}
+    {% call ui.group(pad=True) %}
+      <p class="small">Not in the music library.</p>
+    {% endcall %}
+  {% else %}
+    {% call ui.group(pad=True) %}<p class="small">Not in the music library.</p>{% endcall %}
+  {% endif %}
+</div>
+{% endcall %}
+</div>

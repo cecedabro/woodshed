@@ -48,6 +48,10 @@ class Item(Base):
     release_group_id: Mapped[str | None] = mapped_column(String, nullable=True)
     has_cover: Mapped[bool] = mapped_column(default=False)
     original_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    navidrome_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    music_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)

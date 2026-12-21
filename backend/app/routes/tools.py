@@ -83,5 +83,12 @@ def get_ear(request: Request, item_id: int, attachment_id: int) -> HTMLResponse:
         db.expunge_all()
     rates = [(rate, f"{round(rate * 100)}\u00a0%") for rate in EAR_RATES]  # no wrap
     return _page(
-        request, "items_ear.html", active="library", item=item, attachment=att, rates=rates
+        request,
+        "items_ear.html",
+        active="library",
+        item=item,
+        ear_key=str(att.id),
+        ear_label=att.label or att.filename,
+        ear_src=f"/media/attachment/{att.id}",
+        rates=rates,
     )

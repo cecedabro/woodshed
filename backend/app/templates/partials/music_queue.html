@@ -1,0 +1,14 @@
+{% import "_ui.html" as ui %}
+{% if error %}
+  {{ ui.alert(error, kind="error") }}
+{% elif not entries %}
+  {% call ui.group(pad=True) %}<p class="small">Nothing downloading.</p>{% endcall %}
+{% else %}
+  {% call ui.group() %}
+    {% for e in entries %}
+      {% set what = {"importing": "Adding to the library", "queued": "Waiting", "paused": "Paused", "stalled": "Stalled"}.get(e.status, e.percent ~ "\u00a0%" ~ ((" \u00b7 " ~ e.timeleft ~ " left") if e.timeleft else "")) %}
+      {% call ui.row(e.album, sub=e.artist, value=what) %}{% endcall %}
+      <div class="group-pad"><progress class="bar" value="{{ e.percent }}" max="100" aria-label="{{ e.album }}: {{ e.percent }} percent downloaded">{{ e.percent }}%</progress></div>
+    {% endfor %}
+  {% endcall %}
+{% endif %}

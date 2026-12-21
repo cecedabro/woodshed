@@ -6,9 +6,9 @@
 {% block nav_left %}{{ ui.nav_link("Back", "/items/" ~ item.id, back=True) }}{% endblock %}
 
 {% block content %}
-<div class="stack-lg" id="ear" data-attachment-id="{{ attachment.id }}">
-  <p class="small">{{ attachment.label or attachment.filename }}</p>
-  <audio id="ear-audio" class="audio" controls preload="metadata" src="/media/attachment/{{ attachment.id }}"></audio>
+<div class="stack-lg" id="ear" data-attachment-id="{{ ear_key }}">
+  <p class="small">{{ ear_label }}</p>
+  <audio id="ear-audio" class="audio" controls preload="metadata" src="{{ ear_src }}"></audio>
   {% call ui.section("Speed", footer="Slower playback keeps the pitch.") %}
     {{ ui.segmented("rate", "Playback speed", rates, selected=1) }}
   {% endcall %}

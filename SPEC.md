@@ -265,3 +265,28 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
        counted note is marked "In the scale" or "Outside the scale", and a score shows
        "In scale: N of M (P %)". "Reset" zeroes it. The score is not stored.
 - 18.4 Nothing is recorded, stored or uploaded (as in 13.2).
+
+## 19. The music library (Navidrome + Lidarr)
+
+Optional: off unless `NAVIDROME_URL`/`NAVIDROME_USER`/`NAVIDROME_PASSWORD` (and, for requests,
+`LIDARR_URL`/`LIDARR_API_KEY`) are set. Woodshed acquires nothing itself: Lidarr and its download
+client fetch, Navidrome serves. Credentials stay on the server; the browser only talks to Woodshed.
+
+19.1 **Linking.** A song is linked to its Navidrome track when the normalised titles are equal and
+the artists overlap (brackets such as "(Remastered)" and " - Live" suffixes ignored). Linking runs
+in the background every `MUSIC_SYNC_MINUTES` (default 15), when an item page is opened, and from
+"Link my songs to the music library now" on `/music`. Linking fills an empty year.
+
+19.2 **`/music`.** Live search of the music library (like the Library search, §3.2); tracks not
+in Woodshed have Add (creates a linked song, or opens the one that exists), tracks that are show
+"In Woodshed". A Downloading list shows Lidarr's queue (album, artist, percent, time left),
+refreshed every 5 s. Library has a Music link to it when Navidrome is configured.
+
+19.3 **Item page.** Songs get a "Music library" section: linked → "In your music library" and
+Practise by ear (`/items/{id}/ear`, the §17 player on the track, streamed through
+`/items/{id}/music/stream` with Range passed through). Not linked → the album's state from Lidarr
+(not requested / requested / downloading N % with time left / importing / in the library) and,
+when not requested, "Get this album in the music library", which adds the song's release group
+to Lidarr (the artist, if new, with no other albums monitored) and starts a search. Without a
+release group the best MusicBrainz match supplies one. The section refreshes itself every 5 s
+while downloading and every 30 s while waiting.
