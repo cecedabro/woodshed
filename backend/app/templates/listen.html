@@ -18,7 +18,7 @@
   {% endcall %}
   <div id="fretboard" class="fretboard-wrap" data-root="{{ root }}" data-scale="{{ scale }}"></div>
   {% call ui.section(footer="Plug in your interface, press Start and play single notes.") %}
-    <div class="actions-split">
+    <div class="spread">
       <p id="listen-score" class="scale-notes" aria-live="polite">In scale: 0 of 0 (0 %)</p>
       {{ ui.button("Reset", size="small", attrs={"id": "listen-reset"}) }}
     </div>

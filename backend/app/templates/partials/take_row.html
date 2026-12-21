@@ -8,7 +8,7 @@
   </audio>
   <form class="take-note" method="post" action="/items/{{ take.item_id }}/takes/{{ take.id }}/note"
         hx-post="/items/{{ take.item_id }}/takes/{{ take.id }}/note" hx-target="#take-{{ take.id }}" hx-swap="outerHTML">
-    {{ ui.field("note", "Note", value=take.note, attrs={"id": "take-note-" ~ take.id, "maxlength": "200"}) }}
+    {% call ui.group() %}{{ ui.field("note", "Note", value=take.note, attrs={"id": "take-note-" ~ take.id, "maxlength": "200"}) }}{% endcall %}
     {{ ui.button("Save note", size="small", type="submit") }}
   </form>
   <form method="post" action="/items/{{ take.item_id }}/takes/{{ take.id }}/_delete"

@@ -49,6 +49,7 @@ function updateDisplay(freq, cents) {
     noteEl.textContent = "\u2013";
     hzEl.textContent = "\u00a0";
     statusEl.textContent = "Play a string";
+    statusEl.classList.remove("is-in-tune");
     return;
   }
   const note = noteFor(freq, a4);
@@ -64,6 +65,10 @@ function updateDisplay(freq, cents) {
   sub.textContent = oct;
   hzEl.textContent = freq.toFixed(1);
   setMeter(cents);
+  // SPEC 13.1: "In tune" within ±5 cents (ok colour via .is-in-tune)
+  const inTune = cents !== null && Math.abs(cents) <= 5;
+  statusEl.textContent = cents === null ? "Play a string" : inTune ? "In tune" : cents < 0 ? "Too flat" : "Too sharp";
+  statusEl.classList.toggle("is-in-tune", inTune);
 
   // Highlight nearest string
   const btns = tuner?.querySelectorAll('[data-freq]') || [];

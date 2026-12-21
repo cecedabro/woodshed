@@ -20,7 +20,7 @@
 
   {# Details and Notes split #}
   <div class="split">
-    <div>
+    <div class="stack">
       {% call ui.section("Details") %}
         {% call ui.group() %}
           {{ ui.row("Kind", value=item.kind|capitalize) }}
@@ -130,7 +130,7 @@
       {% if takes|length >= 2 %}
         {% set take_options = [] %}
         {% for take in takes %}
-          {% set _ = take_options.append((take.id, (take.recorded_at|local_time) ~ " · " ~ (take.duration_seconds|mmss))) %}
+          {% set _ = take_options.append((take.id, (take.recorded_at|local_time) ~ " · " ~ (take.duration_seconds|mmss) ~ ((" · " ~ take.bpm ~ " BPM") if take.bpm else "") ~ ((" · " ~ take.note) if take.note else ""))) %}
         {% endfor %}
         <form method="get" action="/items/{{ item.id }}/compare" class="stack">
           {% call ui.group() %}
