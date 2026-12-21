@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createScoreboard } from "../../app/static/js/scoreboard.js";
+import { createScoreboard, scoreText, statusText } from "../../app/static/js/scoreboard.js";
 
 describe("createScoreboard", () => {
   it("new board summary is {total:0,inScale:0,outside:0,percent:0}", () => {
@@ -51,5 +51,33 @@ describe("createScoreboard", () => {
     const board = createScoreboard("A", "nope");
     assert.deepStrictEqual(board.add(69), { inScale: false });
     assert.deepStrictEqual(board.summary(), { total: 1, inScale: 0, outside: 1, percent: 0 });
+  });
+});
+
+describe("scoreText", () => {
+  it("empty board → \"In scale: 0 of 0 (0 %)\"", () => {
+    assert.strictEqual(scoreText({ total: 0, inScale: 0, outside: 0, percent: 0 }), "In scale: 0 of 0 (0 %)");
+  });
+
+  it("{total:3,inScale:2,outside:1,percent:67} → \"In scale: 2 of 3 (67 %)\"", () => {
+    assert.strictEqual(scoreText({ total: 3, inScale: 2, outside: 1, percent: 67 }), "In scale: 2 of 3 (67 %)");
+  });
+
+  it("3 of 3 → 100%", () => {
+    assert.strictEqual(scoreText({ total: 3, inScale: 3, outside: 0, percent: 100 }), "In scale: 3 of 3 (100 %)");
+  });
+});
+
+describe("statusText", () => {
+  it("true, 3 → \"In the scale (degree 3)\"", () => {
+    assert.strictEqual(statusText(true, 3), "In the scale (degree 3)");
+  });
+
+  it("true, null → \"In the scale\"", () => {
+    assert.strictEqual(statusText(true, null), "In the scale");
+  });
+
+  it("false, null → \"Outside the scale\"", () => {
+    assert.strictEqual(statusText(false, null), "Outside the scale");
   });
 });

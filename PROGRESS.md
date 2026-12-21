@@ -433,3 +433,9 @@ access) is done in the homelab repo.
 ## L25: createScoreboard tests
 - Fixed `backend/tests/js/scoreboard.test.js`: corrected "1 of 3 → 33%" test to use notes 70(A#), 71(B), 81(A) giving {total:3,inScale:1,outside:2,percent:33} (original test had 72=C which is in-scale, testing 2/3=67% instead of 1/3=33%). All 7 scoreboard tests pass.
 - `make check` passes 686 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L26: scoreText + statusText implementation + tests
+- Implemented `scoreText(summary)` in `backend/app/static/js/scoreboard.js`: returns `"In scale: ${inScale} of ${total} (${percent} %)"`.
+- Implemented `statusText(isInScale, degree)` in `scoreboard.js`: returns `"In the scale (degree N)"` when in-scale with degree, `"In the scale"` when in-scale without degree, `"Outside the scale"` when not in-scale.
+- Added 6 tests to `backend/tests/js/scoreboard.test.js`: empty board, 2/3 case, 3/3 case, degree 3, degree null (in), degree null (out).
+- All 13 scoreboard tests pass, `make check` passes 686 tests at 96% coverage.

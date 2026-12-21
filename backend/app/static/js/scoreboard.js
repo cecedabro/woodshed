@@ -26,10 +26,12 @@ export function createScoreboard(root, scaleId) {
 
 /** "In scale: N of M (P %)" (L26). */
 export function scoreText(summary) {
-  throw new Error("not implemented: L26");
+  return `In scale: ${summary.inScale} of ${summary.total} (${summary.percent} %)`;
 }
 
 /** "In the scale (degree 3)" / "In the scale" when degree is null / "Outside the scale" (L26). */
 export function statusText(isInScale, degree) {
-  throw new Error("not implemented: L26");
+  if (!isInScale) return "Outside the scale";
+  if (degree === null || degree === undefined) return "In the scale";
+  return `In the scale (degree ${degree})`;
 }
