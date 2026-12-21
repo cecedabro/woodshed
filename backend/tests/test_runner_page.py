@@ -27,6 +27,20 @@ def test_get_run_unknown_routine_404(client: TestClient) -> None:
     assert resp.status_code == 404
 
 
+def test_run_empty_routine_opens_editor(client: TestClient, db: Session) -> None:
+    """A routine without blocks has nothing to run: redirect to its editor, not a 500."""
+    from app.models import Routine
+
+    routine = Routine(name="Empty")
+    db.add(routine)
+    db.commit()
+
+    _login(client)
+    resp = client.get(f"/run/{routine.id}?autostart=1", follow_redirects=False)
+    assert resp.status_code == 303
+    assert resp.headers["location"] == f"/routines/{routine.id}/edit"
+
+
 # ---------------------------------------------------------------------------
 # Page content and data-blocks JSON
 # ---------------------------------------------------------------------------
