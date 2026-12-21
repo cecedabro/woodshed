@@ -41,7 +41,8 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
       From MusicBrainz (SPEC 14), all optional: `year` (1000–2100), `mbid` and
       `release_group_id` (UUIDs), `has_cover` (default false).
 - 3.2 `/library` lists items grouped by status, each linking to `/items/{id}`; a filter
-      `?kind=song|exercise` and a title search `?q=` (case-insensitive substring).
+      `?kind=song|exercise` and a search `?q=` on title or artist (case-insensitive substring)
+      that updates the list as you type (htmx; Enter works without JS).
 - 3.3 `/items/new` and `/items/{id}/edit` create and edit items with server-side
       validation; invalid input re-renders the form with status 422 and the error next to the field.
 - 3.4 `/items/{id}` shows all fields, the original-recording link (opens in a new tab with

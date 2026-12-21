@@ -25,6 +25,7 @@ from app.routes import (
     run_router,
     settings_router,
     takes_router,
+    tools_router,
     tuner_router,
 )
 from app.security import SecurityMiddleware
@@ -194,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_router)
     app.include_router(sessions_router)
     app.include_router(takes_router)
+    app.include_router(tools_router)
 
     return app
 

@@ -146,5 +146,10 @@ document.querySelectorAll('input[name="beats"]').forEach((radio) => {
 
 // --- Boot ---
 
+// show the saved prefs in the controls (the server renders the defaults)
+document.querySelectorAll('input[name="beats"]').forEach((radio) => {
+  radio.checked = parseInt(radio.value, 10) === beatsPerBar;
+});
+if (el.volume) el.volume.value = String(volume);
 rebuildBeatDots();
 syncUI();

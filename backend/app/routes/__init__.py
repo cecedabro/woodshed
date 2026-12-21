@@ -12,6 +12,7 @@ from app.routes.routines import router as routines_router
 from app.routes.run import router as run_router
 from app.routes.settings import router as settings_router
 from app.routes.takes import router as takes_router
+from app.routes.tools import router as tools_router
 from app.routes.tuner import router as tuner_router
 
 __all__ = [
@@ -24,5 +25,6 @@ __all__ = [
     "run_router",
     "settings_router",
     "takes_router",
+    "tools_router",
     "tuner_router",
 ]

@@ -171,6 +171,7 @@ function render() {
   const view = runnerView({ started, index, paused: state.paused, remaining }, blocks, beatsPerBar);
   el.blocks.forEach((span, i) => { span.className = view.blocks[i] || ""; });
   setText(el.navTitle, view.title);
+  if (document.title !== `${view.title} · Woodshed`) document.title = `${view.title} · Woodshed`;
   setText(el.main?.querySelector("span"), view.main);
   const icon = view.main === "Pause" ? el.icons[1] : el.icons[0];
   const svg = el.main?.querySelector("svg");
@@ -321,6 +322,7 @@ function showSummary(summary) {
   for (const child of runnerEl.children) child.hidden = child !== el.summary;
   el.summary.hidden = false;
   setText(el.navTitle, "Done");
+  document.title = "Done · Woodshed";
 }
 
 // --- Controls ---

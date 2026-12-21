@@ -1,5 +1,6 @@
 """Jinja2 environment and template filters (SPEC 10.1)."""
 
+import urllib.parse
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -11,6 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.clock import LOCAL_TZ
+from app.links import link_service
+from app.tools import TOOLS
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[0] / "templates"
 
@@ -20,6 +23,10 @@ env = Environment(
     enable_async=False,
 )
 env.globals["enumerate"] = enumerate
+env.globals["TOOLS"] = TOOLS
+env.globals["zip"] = zip
+env.filters["url_host"] = lambda url: urllib.parse.urlsplit(url).hostname or url
+env.globals["link_service"] = link_service
 
 
 def get_theme(app: FastAPI) -> str:
@@ -57,6 +64,15 @@ def local_time(dt: datetime) -> str:
 
 
 env.filters["local_time"] = local_time
+
+
+def mmss(seconds: int) -> str:
+    """Render a duration in seconds as 'm:ss' (65 -> '1:05')."""
+    minutes, secs = divmod(max(int(seconds), 0), 60)
+    return f"{minutes}:{secs:02d}"
+
+
+env.filters["mmss"] = mmss
 
 
 def notes_br(text: str) -> str:

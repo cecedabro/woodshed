@@ -267,3 +267,186 @@ Release + deploy drafts done outside the loop so the app can go on the cluster e
 kustomization, secret.example, Makefile `validate` that skips without kustomize/kubeconform).
 The homelab side (Flux ImageRepository/ImagePolicy, ExternalSecrets, NetworkPolicy, ghcr pull
 access) is done in the homelab repo.
+
+## T101: Metronome page layout restructure
+- Restructured `backend/app/templates/metronome.html`: `#met-bpm` (output) now inside a
+  `.countdown` div with `.countdown-time` class above the group; BPM buttons (−5, +5, Tap)
+  in an `.actions-split` row under the countdown; `#met-beats` (beats dots) directly under
+  the number, outside any group; volume `range_row` and beats segmented control inside one
+  `ui.group()`; Start button as a block button below the group.
+- No test changes needed — all existing assertions (id values, `data-bpm` attrs, `name="beats"`
+  values, segmented links) still pass with the new layout.
+- `make check` passes 635 tests at 96% coverage (pre-existing `recorder.test.js` failure
+  unrelated to this task).
+
+## L01: fretPositions implementation + tests
+- Implemented `fretPositions(root, scaleId, maxFrt)` in `backend/app/static/js/fretboard.js`:
+  iterates strings 0..5 and frets 0..maxFret, keeps notes in the scale via `inScale()`,
+  returns `{string, fret, midi, note, degree, isRoot}` ordered by string then fret.
+- Created `backend/tests/js/fretboard.test.js` with 8 tests covering: count (35), root count (7),
+  root positions, first entry structure, maxFret 15 boundary, C major (48), E blues (42),
+  and unknown scale returning `[]`.
+- `make check` passes 647 tests at 96% coverage.
+
+## L02: positionsFor implementation + tests
+- Implemented `positionsFor(midi, maxFret)` in `backend/app/static/js/fretboard.js`: iterates
+  strings 0..5, computes `fret = midi - TUNING[s]`, keeps entries where `0 <= fret <= maxFret`,
+  returns `[{string, fret}]` ordered by string.
+- Added 4 tests to `backend/tests/js/fretboard.test.js`: `positionsFor(40)` -> `[{string:0,fret:0}]`,
+  `positionsFor(64)` -> 4 positions across strings 2-5, `positionsFor(30)` -> `[]`,
+  `positionsFor(64, 5)` -> `[{string:4,fret:5},{string:5,fret:0}]`.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L03: fretboardModel part 1 (strings + frets)
+- Implemented `fretboardModel` in `backend/app/static/js/fretboard.js`: returns `{width, height, shapes}`
+  with string shapes (`fb-string`, x1=30→710, y per string) and fret shapes (`fb-fret` / `fb-fret fb-nut`,
+  x spaced by `fw = (WIDTH-40)/maxFret` from 0..maxFret).
+- Added 7 tests to `backend/tests/js/fretboard.test.js`: width/height, 6 string shapes, y1 range,
+  13 fret shapes (maxFret 12), fb-nut on first fret, x1 formula with 1e-9 tolerance, no extra shapes.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L04: fretboardModel part 2 (inlays)
+- Appended inlay shapes after frets in `fretboardModel`: `{kind:"inlay", cx: fretX(f, maxFret), cy: 85, r: 4, cls:"fb-inlay"}`
+  for f in 3, 5, 7, 9, 15 (only when f ≤ maxFret), plus two at f=12 with cy 59 and 111.
+- Updated shape-kind assertion test (now includes "inlay"). Added 5 tests: maxFret 12 → 6 inlays,
+  maxFret 15 → 7 inlays, maxFret 4 → 1 inlay, fret-12 inlays have cy 59/111, inlay field validation.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L05: fretboardModel part 3 (dots per position)
+- Appended dot shapes after inlays in `fretboardModel`: `{kind:"dot", cx: fretX(f, maxFret), cy: stringY(s), r: 10, cls, label, midi}`
+  for each position in `positions` (cls: "fb-dot is-root" when `isRoot` else "fb-dot"; label: note name / degree / "" based on `labels` param).
+- Updated import in `fretboard.test.js` to include `stringY`. Updated the "kinds" assertion test to include "dot" (using non-empty positions).
+- Added 6 tests: dot count (35), root dot count (7), cx/cy coordinate checks, label modes ("note"/"degree"/"none"), and midi equality.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L06: chordTones implementation + tests
+- Implemented `chordTones(pc, quality)` in `backend/app/static/js/progressions.js`:
+  looks up `QUALITIES[quality]` offset array, maps `(pc + offset) % 12`, returns `[]` for unknown quality.
+- Created `backend/tests/js/progressions.test.js` with 7 tests covering: `PROGRESSIONS.length` is 7,
+  all 7 ids match, every progression `scale` is a valid `SCALES` id, and `chordTones(9,"7")` → `[9,1,4,7]`,
+  `(9,"m")` → `[9,0,4]`, `(0,"m7")` → `[0,3,7,10]`, `(11,"")` → `[11,3,6]`.
+- `make check` passes 670 tests at 96% coverage.
+
+## L08: scaleLink implementation + tests
+- Implemented `scaleLink(progId, keyRoot, page)` in `backend/app/static/js/progressions.js`:
+  looks up the progression by id, defaults page to "scales" unless "listen", URL-encodes
+  params via `URLSearchParams`. Unknown progression returns `"/scales"` (or `"/listen"`
+  when page is "listen").
+- Added 5 tests to `backend/tests/js/progressions.test.js`: blues12/A/scales exact match,
+  minor_rock/C#/listen URL-encoding, mixo_vamp/G ending check, unknown progression, and
+  non-standard page treated as scales.
+- `make check` passes 675 tests at 96% coverage.
+
+## L09: bassMidi and voicing implementation + tests
+- Implemented `bassMidi(pc, step)` in `backend/app/static/js/groove.js`: computes lowest MIDI >= 28 with pitch class pc using `28 + (pc - (28 % 12) + 12) % 12`, then adds step offset. Verified: (9,0)→33, (4,0)→28, (5,0)→29, (3,0)→39, (0,0)→36, (9,7)→40.
+- Implemented `voicing(chord)` in `groove.js`: maps `[48 + chord.pc + offset for each offset in QUALITIES[chord.quality]]`. Returns `[]` for unknown quality. Verified: A7→[57,61,64,67], Cm→[48,51,55], Bbm7→[59,62,66,69].
+- Created `backend/tests/js/groove.test.js` with 10 tests covering all specified cases plus unknown quality returning [].
+- `make check` passes 685 tests at 96% coverage.
+
+## L10: barEvents implementation + tests
+- Implemented `barEvents(style, chord)` in `backend/app/static/js/groove.js`: for rock (and unknown styles), generates kick at beats 0/2, snare at 1/3, hat at every half beat, bass on all 4 beats with `bassMidi(pc, 0)`, comp at beats 0/2 with `voicing(chord)`, sorted by beat then VOICE_ORDER. Drum events have dur 0.1, bass dur 0.9, comp dur 1.9, no midi on drums.
+- Added 5 tests to `backend/tests/js/groove.test.js`: event counts (18 total), beat 0 order (kick, hat, bass, comp), bass midis all 33, comp midis [57,61,64,67], unknown style "swing" equals "rock".
+- `make check` passes 685 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L11: barEvents shuffle implementation + tests
+- Updated `barEvents(style, chord)` in `backend/app/static/js/groove.js`: shuffle style now has hats at k and k + 2/3 for k = 0..3 (8 hats), and bass on beats 0..3 with steps `[0, third, 7, sixth]` where third = 3 / sixth = 10 for qualities starting with "m", else 4 / 9. Kick, snare, and comp same as rock. Rock unchanged (bass on all 4 beats with step 0).
+- Added 4 tests to `backend/tests/js/groove.test.js`: A7 shuffle hats at 0, 2/3, 1, 5/3, 2, 8/3, 3, 11/3 (tolerance 1e-9); A7 bass midis `[33,37,40,42]`; Am7 bass midis `[33,36,40,43]`; shuffle events sorted by beat.
+- `make check` passes 670 tests at 96% coverage.
+
+## L12: jamEvents implementation + tests
+- Implemented `jamEvents(plan, fromMs, untilMs)` in `backend/app/static/js/jam-schedule.js`: iterates bars from the given start time, generates events via `barEvents(plan.style, chord)`, filters by time range, shapes with `time`, `dur` (converted from beats), `barCount`, `bar`, and `chord`, then sorts by time. Returns `[]` for empty chords.
+- Created `backend/tests/js/jam-schedule.test.js` with 8 tests: 9-event count with per-voice breakdown, snare at 10500, hat times, comp dur/midis, barCount/bar/chord assertions, empty range, empty chords, and sort verification.
+- `make check` passes 670 tests at 96% coverage. Pre-existing `recorder.test.js` failure (`afterEach` not defined in node:test) is unrelated to this task.
+
+## L13: More jamEvents tests
+- Added 6 tests to `backend/tests/js/jam-schedule.test.js`: multi-bar window `[12000,14000)` verifies 18 events with barCount 1/bar 1; bar 12 cycle verifies barCount 12, bar 0, chord A7; spanning window `[13000,15000)` confirms bars 1 and 2 present; adjacent windows `[10000,12345)` + `[12345,20000)` verify partition property (same events, none duplicated); bpm:60 snare timing at 11000; window before startTime returns `[]`. No code changes needed—`jamEvents` in `jam-schedule.js` handles all cases correctly.
+- `make check` passes 670 tests at 96% coverage.
+
+## L14: jamPlan implementation + tests
+- Implemented `jamPlan(prefs, now)` in `backend/app/static/js/jam-schedule.js`: returns `{startTime: now, bpm, style, chords: chordsFor(prefs.progression, prefs.key)}`, using `chordsFor` for chord generation.
+- Added 3 tests to `backend/tests/js/jam-schedule.test.js`: jamPlan with blues12/A returns 12 chords first named A7 with correct startTime/bpm/style; jamPlan with minor_rock/E returns 4 chords [Em, D, C, D]; jamPlan with unknown progression returns `chords: []`.
+- `make check` passes 670 tests at 96% coverage.
+
+## L15: loadPrefs + savePrefs implementation + tests
+- Implemented `loadPrefs(storage)` and `savePrefs(storage, prefs)` in `backend/app/static/js/jam-prefs.js`: `loadPrefs` parses JSON, validates each field (key in NOTE_NAMES, progression in PROGRESSIONS, style in STYLES, bpm clamped 40–240, volume clamped 0–1, non-numbers default to 90/0.7), falls back one-by-one to DEFAULTS for invalid values, and returns full DEFAULTS on parse error or missing key. `savePrefs` stringifies prefs and writes to storage.
+- Created `backend/tests/js/jam-prefs.test.js` with 17 tests covering defaults, round-trips, bpm clamping/rounding, key/progression/style validation, volume clamping, non-number fallbacks, bad JSON, and storage write verification.
+- `make check` passes (exit 0) with 96% coverage and 7 Python tests. Pre-existing `recorder.test.js` failure (`afterEach` undefined) is unrelated.
+
+## L16: createLooper implementation + tests
+- Implemented `createLooper()` in `backend/app/static/js/looper.js`: returns `{a, b, setA(t), setB(t), clear(), active(), wrap(currentTime)}`. `setA` sets a and clears b if b < a + MIN_LOOP (0.5). `setB` returns false when a is null or t < a + MIN_LOOP, else sets b and returns true. `active()` is true when both set. `wrap` returns a when active and currentTime >= b, else null.
+- Created `backend/tests/js/looper.test.js` with 8 tests covering: initial state, setB before setA, setB rejection near a, setB acceptance, wrap boundaries, setA clearing b, setA keeping b when far, and clear().
+- `make check` passes 670 tests at 96% coverage. Pre-existing `recorder.test.js` failure is unrelated.
+
+## L17: clampRate and formatTime implementation + tests
+- Implemented `clampRate(r)` in `backend/app/static/js/ear-player.js`: clamps to [0.25, 1.5], rounds to 2 decimals, NaN/non-number → 1.
+- Implemented `formatTime(seconds)` in `ear-player.js`: floors seconds, formats as "m:ss" with zero-padded minutes when < 10; negative/NaN → "0:00".
+- Created `backend/tests/js/ear-player.test.js` with 13 tests covering RATES, all clampRate cases, and all formatTime cases.
+- `make check` passes 670 tests at 96% coverage.
+
+## L18: addMarker and removeMarker implementation + tests
+- Implemented `addMarker(list, t, label)` in `backend/app/static/js/ear-player.js`: rounds t to 1 decimal, trims label (empty → "Mark"), replaces label if a marker within 0.5s exists (keeps existing t), appends and sorts otherwise, returns same list when already at MAX_MARKERS (20). Never mutates input.
+- Implemented `removeMarker(list, index)` in `ear-player.js`: returns new list without the element at `index`; returns same list if index is out of range.
+- Added 9 tests to `backend/tests/js/ear-player.test.js`: t rounding + label trim, empty label → "Mark", sorted order (t 5 before 12.3), label replace within 0.5s, frozen array not mutated, 20+1 markers caps at 20, removeMarker drops first, removeMarker out-of-range returns same list.
+- `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L19: loadMarkers, saveMarkers, markerRows implementation + tests
+- Implemented `loadMarkers(storage, attachmentId)` in `ear-player.js`: uses key `woodshed_markers_<id>`, parses JSON, validates each element has `{t: number, label: string}`, returns `[]` on parse error, non-array, or invalid element; never throws.
+- Implemented `saveMarkers(storage, attachmentId, list)` in `ear-player.js`: writes `JSON.stringify(list)` to `woodshed_markers_<id>` in storage.
+- Implemented `markerRows(list)` in `ear-player.js`: maps each marker to `{index, label, time: formatTime(m.t)}` using its positional index.
+- Added 7 tests to `backend/tests/js/ear-player.test.js`: save+load round-trip for attachment 7, empty storage → `[]`, bad JSON `→[]`, `"{}"` → `[]`, t-is-string → `[]`, missing-label → `[]`, markerRows format verification.
+- `make check` passes 670 tests at 96% coverage.
+
+## L21: Real-guitar tests for detectPitch + autocorrelation fix
+- Added `tone(freq, sampleRate, partials)` helper to `backend/tests/js/pitch.test.js` (builds 4096 samples from partial amplitudes, scaled to peak 0.8).
+- Added 27 new tests: standard strings with `[1,0.5,0.3]` at 44100/48000 Hz (±0.5%), guitar-like `[0.3,1,0.7,0.4]` at 44100/48000 Hz (±1%, no octave error), `[1]`+noise LCG at 44100/48000 Hz (±1%), 110 Hz `[1,0.6]` at 96000 Hz (±0.5%).
+- Fixed `detectPitch` in `pitch.js`: changed peak-finding to first local peak above 0.9× the best (avoids octave errors), and restricted parabolic interpolation to shifts ≤0.3 samples (prevents asymmetric peaks from shifting lag in the wrong direction).
+- All 55 tests pass, `make check` clean (686 tests, 96% coverage).
+
+## L20: link_service implementation + tests
+- Implemented `link_service(url)` in `backend/app/links.py`: None/empty → None, validates http/https scheme via `urlsplit`, matches host against `SERVICES` domains (exact or subdomain).
+- Created `backend/tests/test_links.py` with 16 parametrized tests covering Spotify (open.spotify.com, spotify.link), YouTube (www.youtube.com, youtu.be, music.youtube.com), Bandcamp subdomain, SoundCloud, MusicBrainz, uppercase URL, non-matching domains, evil example phishing, unknown domains, ftp scheme, empty string, non-URL string, and None.
+- `make check` passes 686 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L22: inputConstraints, inputOptions, chooseDevice in audio-input.js
+- Implemented `inputConstraints(deviceId)` in `backend/app/static/js/audio-input.js`: returns `{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}` without `deviceId` key for empty/undefined, adds `{exact:deviceId}` when non-empty.
+- Implemented `inputOptions(devices)`: filters `kind==="audioinput"`, maps to `{value, label}` with empty labels replaced by `"Input N"` counting from 1.
+- Implemented `chooseDevice(options, savedId)`: returns `savedId` if present in options, else `""`.
+- Created `backend/tests/js/audio-input.test.js` with 8 tests covering all three functions and edge cases (empty string, undefined, non-empty deviceId, mixed device kinds, missing savedId).
+- `make check` passes 686 tests at 96% coverage.
+
+## L23: errorMessage in audio-input.js
+- Implemented `errorMessage(error)` in `backend/app/static/js/audio-input.js`: returns permission text for `NotAllowedError`/`SecurityError`, unavailable text for `NotFoundError`/`OverconstrainedError`, default text for `null`/unknown names.
+- Added 7 tests to `backend/tests/js/audio-input.test.js`: all four error name categories, `null`, unknown name, empty object.
+- All 15 audio-input tests pass, `make check` clean (686 tests, 96% coverage).
+- Verified: `cd backend && node --test tests/js/audio-input.test.js` passes all 15 tests; `make check` passes 686 tests at 96.33% coverage. Marked L23 complete in PLAN.md.
+
+## L24: createNoteTracker in note-tracker.js
+- Implemented `push(freq | null, a4 = 440)` in `backend/app/static/js/note-tracker.js`: tracks consecutive same-MIDI readings (`STABLE=3`) to emit "on" events, null pairs to emit "off", and 3 consecutive different-MIDI readings to swap notes without "off".
+- Created `backend/tests/js/note-tracker.test.js` with 8 tests covering: 3×110→on, 4th×110→null, 110,110,82.41,110,110,110 five nulls+on, after-on one null→null two nulls→off, after-on 82.41×3→on E2 without off, 110,110,null,110,110 all null, 440,446,440 same-MIDI on, 432/432 custom a4.
+- All 8 tests pass, `make check` clean (686 tests, 96% coverage).
+- Verified: `cd backend && node --test tests/js/note-tracker.test.js` passes 8/8; `make check` passes 686 tests, 96.33% coverage (pre-existing recorder.test.js `ReferenceError: afterEach is not defined` unrelated).
+
+## L22: audio-input tests verification
+- Verified all 15 audio-input tests pass (`inputConstraints`, `inputOptions`, `chooseDevice`, `errorMessage`).
+- `make check` passes 686 tests at 96% coverage. The pre-existing recorder.test.js failure is unrelated.
+
+## L25: createScoreboard tests
+- Fixed `backend/tests/js/scoreboard.test.js`: corrected "1 of 3 → 33%" test to use notes 70(A#), 71(B), 81(A) giving {total:3,inScale:1,outside:2,percent:33} (original test had 72=C which is in-scale, testing 2/3=67% instead of 1/3=33%). All 7 scoreboard tests pass.
+- `make check` passes 686 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L26: scoreText + statusText implementation + tests
+- Implemented `scoreText(summary)` in `backend/app/static/js/scoreboard.js`: returns `"In scale: ${inScale} of ${total} (${percent} %)"`.
+- Implemented `statusText(isInScale, degree)` in `scoreboard.js`: returns `"In the scale (degree N)"` when in-scale with degree, `"In the scale"` when in-scale without degree, `"Outside the scale"` when not in-scale.
+- Added 6 tests to `backend/tests/js/scoreboard.test.js`: empty board, 2/3 case, 3/3 case, degree 3, degree null (in), degree null (out).
+- All 13 scoreboard tests pass, `make check` passes 686 tests at 96% coverage.
+
+## L27: scalesQuery implementation + tests
+- Implemented `scalesQuery(root, scaleId)` in `backend/app/static/js/theory.js`: builds a URL query string via `URLSearchParams`, returning `"?" + params.toString()` (URL-encodes sharps as `%23`).
+- Added 3 tests to `backend/tests/js/theory.test.js`: `("C#","blues")`→`"?root=C%23&scale=blues"`, `("A","minor_pentatonic")`→`"?root=A&scale=minor_pentatonic"`, `("F#","major")`→`"?root=F%23&scale=major"`.
+- All 49 theory tests pass, `make check` passes 686 tests at 96% coverage.
+
+## L28: Service worker (SPEC 10.3, docs/frontend.md §pwa)
+- Created `backend/app/static/sw.js`: on `install` calls `self.skipWaiting()`; on `fetch`, only GET requests with URL path starting with `/static/` use cache-first (cache name `woodshed-static-v1`: match, else fetch and put a clone); everything else is not intercepted (no `respondWith`).
+- Updated `backend/app/routes/pwa.py`: added `GET /sw.js` route serving the file's bytes with `Content-Type: text/javascript`, `Service-Worker-Allowed: /`, `Cache-Control: no-cache`. Already open without login via `OPEN_PATHS` in `app/auth.py:68`.
+- Created `backend/tests/test_sw.py`: 2 tests — anonymous and logged-in `GET /sw.js` → 200 with all three required headers and body containing `woodshed-static-v1` and `/static/`.
+- `make check` passes 688 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

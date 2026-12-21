@@ -101,7 +101,7 @@ def test_items_new_title_has_woodshed_once(client: TestClient) -> None:
 
 def test_items_new_title_text(client: TestClient) -> None:
     resp = client.get("/items/new")
-    assert _title(resp.text) == "New Item · Woodshed"
+    assert _title(resp.text) == "New item · Woodshed"
 
 
 # ---------------------------------------------------------------------------
@@ -118,7 +118,7 @@ def test_routines_new_title_has_woodshed_once(client: TestClient) -> None:
 
 def test_routines_new_title_text(client: TestClient) -> None:
     resp = client.get("/routines/new")
-    assert _title(resp.text) == "New Routine · Woodshed"
+    assert _title(resp.text) == "New routine · Woodshed"
 
 
 # ---------------------------------------------------------------------------

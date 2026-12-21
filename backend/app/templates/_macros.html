@@ -35,7 +35,7 @@
 {% macro render_bar_chart(weeks, goal) -%}
 {% set cw = 720 %}
 {% set ch = 240 %}
-{% set pt = 20 %}
+{% set pt = 36 %}
 {% set pb = 40 %}
 {% set pl = 40 %}
 {% set pr = 10 %}
@@ -76,7 +76,8 @@
           <text class="chart-label" x="{{ bx + bw / 2 }}" y="{{ by - 4 }}"
                 text-anchor="middle">{{ week.minutes }}</text>
           {% endif %}
-          <text class="chart-label" x="{{ bx + bw / 2 }}" y="{{ ch - 10 }}"
+          {#- on a phone every other week label is hidden, counting back from this week -#}
+          <text class="chart-label chart-week{% if (bc - 1 - i) % 2 %} chart-week-alt{% endif %}" x="{{ bx + bw / 2 }}" y="{{ ch - 10 }}"
                 text-anchor="middle">
               {{ week.monday.strftime('%b %-d') if week.monday }}
           </text>

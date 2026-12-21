@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+
+{% block title %}Compare takes{% endblock %}
+{% block nav_title %}Compare takes{% endblock %}
+{% block nav_left %}{{ ui.nav_link("Back", "/items/" ~ item.id, back=True) }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h2>{{ item.title }}</h2>
+  <div class="split">
+    {% for take in (left, right) %}
+    <div>
+      {% call ui.section("Take " ~ ("A" if loop.first else "B") ~ (" (older)" if loop.first else " (newer)")) %}
+        {% call ui.group(pad=True) %}
+          <p class="take-meta">{{ take.recorded_at|local_time }} · {{ take.duration_seconds|mmss }}{% if take.bpm %} · {{ take.bpm }} BPM{% endif %}</p>
+          <audio class="audio" controls preload="none">
+            <source src="/media/take/{{ take.id }}" type="{{ take.content_type }}">
+          </audio>
+          {% if take.note %}<p class="take-note-text">{{ take.note }}</p>{% endif %}
+        {% endcall %}
+      {% endcall %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

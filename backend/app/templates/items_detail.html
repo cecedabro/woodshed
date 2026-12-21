@@ -20,22 +20,27 @@
 
   {# Details and Notes split #}
   <div class="split">
-    <div>
+    <div class="stack">
       {% call ui.section("Details") %}
         {% call ui.group() %}
           {{ ui.row("Kind", value=item.kind|capitalize) }}
           {{ ui.row("Artist", value=item.artist) }}
+          {% if item.year %}{{ ui.row("Year", value=item.year) }}{% endif %}
           {{ ui.row("Status", value=item.status|capitalize) }}
           {% if item.current_bpm %}
             {{ ui.row("Current BPM", value=item.current_bpm) }}
           {% endif %}
           {% if item.original_url %}
-            {{ ui.row("Original", href=item.original_url, attrs={"target":"_blank", "rel":"noopener"}) }}
+            {% set service = link_service(item.original_url) %}
+            {{ ui.row("Original", href=item.original_url, value=service or item.original_url|url_host, attrs={"target":"_blank", "rel":"noopener"}) }}
           {% endif %}
           {{ ui.row("Added", value=item.created_at|local_time) }}
           {{ ui.row("Updated", value=item.updated_at|local_time) }}
         {% endcall %}
       {% endcall %}
+      {% if item.original_url and link_service(item.original_url) %}
+        {{ ui.link_button("Open in " ~ link_service(item.original_url), item.original_url, size="small", icon_name="play", attrs={"target": "_blank", "rel": "noopener"}) }}
+      {% endif %}
     </div>
     <div>
       {% call ui.section("Notes") %}
@@ -60,7 +65,8 @@
                     <audio class="audio" controls preload="none">
                       <source src="/media/attachment/{{ att.id }}" type="{{ att.content_type }}">
                     </audio>
-                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form">
+                    {{ ui.link_button("Practise by ear", "/items/" ~ item.id ~ "/ear/" ~ att.id, size="small", icon_name="music") }}
+                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form" data-confirm="Remove this file? It is deleted for good.">
                       {{ ui.button("Remove", kind="secondary", type="submit", size="small", icon_name="trash", attrs={"aria-label": "Remove file"}) }}
                     </form>
                   {% endfor %}
@@ -72,7 +78,7 @@
                     {% set row_href = "/items/" ~ item.id ~ "/tab/" ~ att.id if kind == "tab" else "/media/attachment/" ~ att.id %}
                     {{ ui.row(att.label or att.original_name, value=att.size_bytes ~ " bytes",
                               href=row_href) }}
-                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form">
+                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form" data-confirm="Remove this file? It is deleted for good.">
                       {{ ui.button("Remove", kind="secondary", type="submit", size="small", icon_name="trash", attrs={"aria-label": "Remove file"}) }}
                     </form>
                   {% endfor %}
@@ -108,13 +114,36 @@
     </div>
   </div>
 
-  {# Takes (future) #}
+  {# Takes #}
   {% call ui.section("Takes") %}
     <div class="take-recorder" data-recorder>
       {{ ui.button("Record a take", kind="outline-danger", block=True, icon_name="record", attrs={"data-action": "record"}) }}
       <p class="runner-take-timer" data-elapsed hidden></p>
     </div>
-    {{ ui.empty("No takes recorded yet", "Start practising to record your first take.", "", "", icon_name="takes") }}
+    {% if takes %}
+      {% call ui.group(pad=True) %}
+        <div class="stack">
+          {% for take in takes %}
+            {% include "partials/take_row.html" %}
+          {% endfor %}
+        </div>
+      {% endcall %}
+      {% if takes|length >= 2 %}
+        {% set take_options = [] %}
+        {% for take in takes %}
+          {% set _ = take_options.append((take.id, (take.recorded_at|local_time) ~ " · " ~ (take.duration_seconds|mmss) ~ ((" · " ~ take.bpm ~ " BPM") if take.bpm else "") ~ ((" · " ~ take.note) if take.note else ""))) %}
+        {% endfor %}
+        <form method="get" action="/items/{{ item.id }}/compare" class="stack">
+          {% call ui.group() %}
+            {{ ui.select("a", "Take A", take_options, selected=takes[1].id, attrs={"id": "compare-a"}) }}
+            {{ ui.select("b", "Take B", take_options, selected=takes[0].id, attrs={"id": "compare-b"}) }}
+          {% endcall %}
+          {{ ui.button("Compare", kind="primary", type="submit") }}
+        </form>
+      {% endif %}
+    {% else %}
+      {{ ui.empty("No takes recorded yet", "Start practising to record your first take.", "", "", icon_name="takes") }}
+    {% endif %}
   {% endcall %}
 
   {# Last row: Delete #}

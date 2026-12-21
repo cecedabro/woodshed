@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+
+{% block title %}{{ item.title }}{% endblock %}
+{% block nav_title %}{{ item.title }}{% endblock %}
+{% block nav_left %}{{ ui.nav_link("Back", "/items/" ~ item.id, back=True) }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg" id="ear" data-attachment-id="{{ attachment.id }}">
+  <p class="small">{{ attachment.label or attachment.filename }}</p>
+  <audio id="ear-audio" class="audio" controls preload="metadata" src="/media/attachment/{{ attachment.id }}"></audio>
+  {% call ui.section("Speed", footer="Slower playback keeps the pitch.") %}
+    {{ ui.segmented("rate", "Playback speed", rates, selected=1) }}
+  {% endcall %}
+  {% call ui.section("Loop") %}
+    {% call ui.group(pad=True) %}
+      <p id="ear-loop" aria-live="polite">No loop</p>
+      <div class="cluster">
+        {{ ui.button("Set A", size="small", attrs={"id": "ear-set-a"}) }}
+        {{ ui.button("Set B", size="small", attrs={"id": "ear-set-b"}) }}
+        {{ ui.button("Clear loop", size="small", attrs={"id": "ear-clear"}) }}
+      </div>
+    {% endcall %}
+  {% endcall %}
+  {% call ui.section("Markers") %}
+    {{ ui.button("Add marker at current position", icon_name="plus", block=True, attrs={"id": "ear-marker"}) }}
+    {% call ui.group(attrs={"id": "ear-markers", "hidden": True}) %}{% endcall %}
+  {% endcall %}
+</div>
+<script type="module" src="/static/js/ear-page.js"></script>
+{% endblock %}

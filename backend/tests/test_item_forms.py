@@ -20,7 +20,7 @@ ERROR = re.compile(rb'class="(?:field-)?error"')
 def test_get_new_item_returns_200(client):
     resp = client.get("/items/new")
     assert resp.status_code == 200
-    assert b"New Item" in resp.content
+    assert b"New item" in resp.content
     assert b'name="kind"' in resp.content
     assert b'name="title"' in resp.content
     assert b'name="artist"' in resp.content
@@ -251,7 +251,7 @@ def test_get_edit_item_populated(client, db):
 
     resp = client.get(f"/items/{item.id}/edit")
     assert resp.status_code == 200
-    assert b"Edit Item" in resp.content
+    assert b"Edit item" in resp.content
     assert b"Crossroads" in resp.content
     assert b"Eric Clapton" in resp.content
     assert b'value="polishing"' in resp.content

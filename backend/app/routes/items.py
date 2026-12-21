@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.db import get_db
 from app.items_service import filter_items, get_item, group_by_status
 from app.media import TooLarge, delete_file, kind_for_filename, save_upload
-from app.models import Attachment, Item
+from app.models import Attachment, Item, Take
 from app.musicbrainz import MBUnavailable, build_query, search
 from app.stats import tempo_history
 from app.templating import env, get_theme
@@ -45,14 +45,20 @@ def get_library(request: Request) -> HTMLResponse:
             groups = group_by_status(items)
         finally:
             db.close()
+    # htmx live search swaps only the results (a history restore needs the full page)
+    partial = request.headers.get("HX-Request") == "true" and not request.headers.get(
+        "HX-History-Restore-Request"
+    )
+    template = "partials/library_results.html" if partial else "library.html"
     return HTMLResponse(
-        env.get_template("library.html").render(
+        env.get_template(template).render(
             active="library",
             groups=groups,
             kind_filter=kind,
             q=q,
             theme=get_theme(request.app),
-        )
+        ),
+        headers={"Vary": "HX-Request"},
     )
 
 
@@ -89,6 +95,13 @@ def get_item_page(request: Request, item_id: int) -> HTMLResponse | RedirectResp
                 select(Item).where(Item.id == item_id).options(joinedload(Item.attachments))
             )
             tempo = tempo_history(db, item_id)
+            takes = list(
+                db.scalars(
+                    select(Take)
+                    .where(Take.item_id == item_id)
+                    .order_by(Take.recorded_at.desc(), Take.id.desc())
+                )
+            )
         finally:
             db.close()
     if not item:
@@ -102,6 +115,7 @@ def get_item_page(request: Request, item_id: int) -> HTMLResponse | RedirectResp
             active="items",
             edit_link=edit_url,
             tempo_history=tempo,
+            takes=takes,
             has_cover=False,
             theme=get_theme(request.app),
         )

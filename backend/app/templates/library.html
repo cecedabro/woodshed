@@ -8,32 +8,21 @@
 {% endblock %}
 
 {% block content %}
-<form method="get" class="stack">
-  {{ ui.search("q", "Search the library", q, "Search the library") }}
-  {{ ui.segmented_links("Kind", [
-    ("/library", "All", not kind_filter),
-    ("/library?kind=song", "Songs", kind_filter == "song"),
-    ("/library?kind=exercise", "Exercises", kind_filter == "exercise")
-  ]) }}
+{%- set search_url = "/library" ~ (("?kind=" ~ kind_filter) if kind_filter else "") %}
+<div class="stack">
+<form method="get" action="/library" role="search"
+      hx-get="{{ search_url }}" hx-trigger="submit" hx-target="#library-results" hx-push-url="true">
+  {{ ui.search("q", "Search the library", q, "Search titles and artists", attrs={
+    "hx-get": search_url,
+    "hx-trigger": "input changed delay:250ms, search",
+    "hx-target": "#library-results",
+    "hx-replace-url": "true",
+    "hx-sync": "closest form:replace",
+  }) }}
 </form>
 
-{% if not groups %}
-  {{ ui.empty("No items", "Add the songs and exercises you're working on.", "/items/new", "Add a song") }}
-{% else %}
-  {% for status, items in groups.items() %}
-    {% call ui.section(status|capitalize) %}
-      {% call ui.group() %}
-        {% for item in items %}
-          {{ ui.row(
-            item.title,
-            sub=item.artist or "Exercise",
-            value=(item.current_bpm ~ " bpm") if item.current_bpm else None,
-            href="/items/" ~ item.id,
-            thumb=("/media/cover/" ~ item.id) if item.has_cover else None
-          ) }}
-        {% endfor %}
-      {% endcall %}
-    {% endcall %}
-  {% endfor %}
-{% endif %}
+<div id="library-results" class="stack">
+  {% include "partials/library_results.html" %}
+</div>
+</div>
 {% endblock %}

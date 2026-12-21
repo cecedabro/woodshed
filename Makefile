@@ -26,7 +26,7 @@ run:
 	cd backend && uv run uvicorn app.main:app --reload --port 8000
 
 dev:
-	cd backend && uv run python scripts/dev.py
+	cd backend && PYTHONPATH=. uv run python scripts/dev.py
 
 migrate:
 	cd backend && uv run alembic upgrade head
