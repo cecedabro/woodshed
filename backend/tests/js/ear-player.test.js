@@ -2,7 +2,7 @@
 // Run with: cd backend && node --test tests/js/ear-player.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RATES, clampRate, formatTime, addMarker, removeMarker } from "../../app/static/js/ear-player.js";
+import { RATES, clampRate, formatTime, addMarker, removeMarker, loadMarkers, saveMarkers, markerRows } from "../../app/static/js/ear-player.js";
 
 test("RATES deepEquals [0.5,0.6,0.7,0.8,0.9,1]", () => {
   assert.deepStrictEqual(RATES, [0.5, 0.6, 0.7, 0.8, 0.9, 1]);
@@ -111,4 +111,50 @@ test("removeMarker(list, 9) on 2-item list returns same list", () => {
   const list = [{ t: 5, label: "a" }, { t: 12.3, label: "b" }];
   const result = removeMarker(list, 9);
   assert.strictEqual(result, list);
+});
+
+// --- loadMarkers / saveMarkers / markerRows (L19) ---
+
+test("saveMarkers + loadMarkers round-trip for attachment 7", () => {
+  const store = { data: {} };
+  store.getItem = (k) => store.data[k];
+  store.setItem = (k, v) => { store.data[k] = v; };
+  const markers = [{ t: 12.3, label: "Intro" }, { t: 45, label: "Solo" }];
+  saveMarkers(store, 7, markers);
+  const loaded = loadMarkers(store, 7);
+  assert.deepStrictEqual(loaded, markers);
+});
+
+test("loadMarkers empty storage -> []", () => {
+  const store = { getItem: () => null };
+  assert.deepStrictEqual(loadMarkers(store, 7), []);
+});
+
+test("loadMarkers stored 'not json' -> []", () => {
+  const store = { getItem: () => "not json" };
+  assert.deepStrictEqual(loadMarkers(store, 7), []);
+});
+
+test("loadMarkers stored '{}' -> []", () => {
+  const store = { getItem: () => "{}" };
+  assert.deepStrictEqual(loadMarkers(store, 7), []);
+});
+
+test("loadMarkers stored t is string -> []", () => {
+  const store = { getItem: () => '[{"t":"x","label":"a"}]' };
+  assert.deepStrictEqual(loadMarkers(store, 7), []);
+});
+
+test("loadMarkers stored missing label -> []", () => {
+  const store = { getItem: () => '[{"t":1}]' };
+  assert.deepStrictEqual(loadMarkers(store, 7), []);
+});
+
+test("markerRows([{t:12,label:'Intro'},{t:65,label:'Solo'}])", () => {
+  const list = [{ t: 12, label: "Intro" }, { t: 65, label: "Solo" }];
+  const result = markerRows(list);
+  assert.deepStrictEqual(result, [
+    { index: 0, label: "Intro", time: "0:12" },
+    { index: 1, label: "Solo", time: "1:05" },
+  ]);
 });

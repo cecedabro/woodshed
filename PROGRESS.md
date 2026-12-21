@@ -388,3 +388,10 @@ access) is done in the homelab repo.
 - Implemented `removeMarker(list, index)` in `ear-player.js`: returns new list without the element at `index`; returns same list if index is out of range.
 - Added 9 tests to `backend/tests/js/ear-player.test.js`: t rounding + label trim, empty label → "Mark", sorted order (t 5 before 12.3), label replace within 0.5s, frozen array not mutated, 20+1 markers caps at 20, removeMarker drops first, removeMarker out-of-range returns same list.
 - `make check` passes 670 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L19: loadMarkers, saveMarkers, markerRows implementation + tests
+- Implemented `loadMarkers(storage, attachmentId)` in `ear-player.js`: uses key `woodshed_markers_<id>`, parses JSON, validates each element has `{t: number, label: string}`, returns `[]` on parse error, non-array, or invalid element; never throws.
+- Implemented `saveMarkers(storage, attachmentId, list)` in `ear-player.js`: writes `JSON.stringify(list)` to `woodshed_markers_<id>` in storage.
+- Implemented `markerRows(list)` in `ear-player.js`: maps each marker to `{index, label, time: formatTime(m.t)}` using its positional index.
+- Added 7 tests to `backend/tests/js/ear-player.test.js`: save+load round-trip for attachment 7, empty storage → `[]`, bad JSON `→[]`, `"{}"` → `[]`, t-is-string → `[]`, missing-label → `[]`, markerRows format verification.
+- `make check` passes 670 tests at 96% coverage.

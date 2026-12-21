@@ -44,14 +44,31 @@ export function removeMarker(list, index) {
 
 /** Key `woodshed_markers_<id>`; anything but an array of {t: number, label: string} -> [] (L19). */
 export function loadMarkers(storage, attachmentId) {
-  throw new Error("not implemented: L19");
+  const key = `woodshed_markers_${attachmentId}`;
+  const raw = storage.getItem(key);
+  if (raw === null || raw === undefined) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const result = [];
+  for (const m of parsed) {
+    if (typeof m.t !== "number" || typeof m.label !== "string") return [];
+    result.push({ t: m.t, label: m.label });
+  }
+  return result;
 }
 
+/** Save `list` to `woodshed_markers_<attachmentId>` in `storage` (L19). */
 export function saveMarkers(storage, attachmentId, list) {
-  throw new Error("not implemented: L19");
+  const key = `woodshed_markers_${attachmentId}`;
+  storage.setItem(key, JSON.stringify(list));
 }
 
 /** [{index, label, time: formatTime(t)}] in list order (L19). */
 export function markerRows(list) {
-  throw new Error("not implemented: L19");
+  return list.map((m, i) => ({ index: i, label: m.label, time: formatTime(m.t) }));
 }
