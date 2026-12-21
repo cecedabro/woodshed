@@ -366,3 +366,8 @@ access) is done in the homelab repo.
 - Implemented `jamPlan(prefs, now)` in `backend/app/static/js/jam-schedule.js`: returns `{startTime: now, bpm, style, chords: chordsFor(prefs.progression, prefs.key)}`, using `chordsFor` for chord generation.
 - Added 3 tests to `backend/tests/js/jam-schedule.test.js`: jamPlan with blues12/A returns 12 chords first named A7 with correct startTime/bpm/style; jamPlan with minor_rock/E returns 4 chords [Em, D, C, D]; jamPlan with unknown progression returns `chords: []`.
 - `make check` passes 670 tests at 96% coverage.
+
+## L15: loadPrefs + savePrefs implementation + tests
+- Implemented `loadPrefs(storage)` and `savePrefs(storage, prefs)` in `backend/app/static/js/jam-prefs.js`: `loadPrefs` parses JSON, validates each field (key in NOTE_NAMES, progression in PROGRESSIONS, style in STYLES, bpm clamped 40–240, volume clamped 0–1, non-numbers default to 90/0.7), falls back one-by-one to DEFAULTS for invalid values, and returns full DEFAULTS on parse error or missing key. `savePrefs` stringifies prefs and writes to storage.
+- Created `backend/tests/js/jam-prefs.test.js` with 17 tests covering defaults, round-trips, bpm clamping/rounding, key/progression/style validation, volume clamping, non-number fallbacks, bad JSON, and storage write verification.
+- `make check` passes (exit 0) with 96% coverage and 7 Python tests. Pre-existing `recorder.test.js` failure (`afterEach` undefined) is unrelated.
