@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
@@ -117,7 +117,7 @@ def get_run_item(
 def get_run_routine(
     routine_id: int,
     request: Request,
-) -> HTMLResponse:
+) -> HTMLResponse | RedirectResponse:
     with request.app.state.sessionmaker() as db:
         try:
             routine = db.scalar(
@@ -136,6 +136,9 @@ def get_run_routine(
             blocks = routine.blocks
         finally:
             db.close()
+    if not blocks:
+        # Nothing to run yet: open the editor so blocks can be added.
+        return RedirectResponse(f"/routines/{routine_id}/edit", status_code=303)
     _first_time = _fmt(blocks[0].minutes * 60)
     start_bpm = runner_blocks(blocks)[0]["start_bpm"]
     blocks_count = len(blocks)
