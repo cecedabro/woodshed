@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+
+{% block title %}Scales{% endblock %}
+
+{% block content %}
+<div class="stack-lg" id="scales">
+  {% set tool = "scales" %}{% include "partials/tools_nav.html" %}
+  {% call ui.group() %}
+    {{ ui.select("root", "Root", zip(roots, roots), selected=root, attrs={"id": "scale-root"}) }}
+    {{ ui.select("scale", "Scale", scales, selected=scale, attrs={"id": "scale-id"}) }}
+  {% endcall %}
+  {{ ui.segmented("labels", "Dot labels", [("note", "Notes"), ("degree", "Degrees"), ("none", "None")], selected="note") }}
+  <div id="fretboard" class="fretboard-wrap" data-root="{{ root }}" data-scale="{{ scale }}"></div>
+  <p id="scale-notes" class="scale-notes">{{ notes }}</p>
+  {% call ui.section("Practise it") %}
+    <div class="cluster">
+      {{ ui.link_button("Play over a backing track", "/jam", icon_name="play", attrs={"id": "scale-link-jam"}) }}
+      {{ ui.link_button("Check what you play", "/listen?root=" ~ root|urlencode ~ "&scale=" ~ scale, icon_name="mic", attrs={"id": "scale-link-listen"}) }}
+    </div>
+  {% endcall %}
+</div>
+<script type="module" src="/static/js/scales-page.js"></script>
+{% endblock %}

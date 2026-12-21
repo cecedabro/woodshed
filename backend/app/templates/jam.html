@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+
+{% block title %}Jam tracks{% endblock %}
+
+{% block content %}
+<div class="stack-lg" id="jam">
+  {% set tool = "jam" %}{% include "partials/tools_nav.html" %}
+  <div class="jam-now">
+    <p id="jam-chord" class="countdown-time" aria-live="polite">–</p>
+    <p id="jam-next" class="jam-sub">&nbsp;</p>
+    <p id="jam-bar" class="jam-sub">&nbsp;</p>
+  </div>
+  {{ ui.button("Start", kind="primary", icon_name="play", block=True, attrs={"id": "jam-start"}) }}
+  {% call ui.group() %}
+    {{ ui.select("key", "Key", zip(roots, roots), selected="A", attrs={"id": "jam-key"}) }}
+    {{ ui.select("progression", "Progression", progressions, selected="blues12", attrs={"id": "jam-progression"}) }}
+  {% endcall %}
+  {{ ui.segmented("style", "Groove", styles, selected="shuffle") }}
+  <div class="countdown">
+    <p class="countdown-time"><output id="jam-bpm" aria-live="polite">90</output></p>
+  </div>
+  <div class="actions-split">
+    {{ ui.button("−5", size="small", attrs={"data-bpm": "-5", "aria-label": "Tempo minus 5"}) }}
+    {{ ui.button("−1", size="small", attrs={"data-bpm": "-1", "aria-label": "Tempo minus 1"}) }}
+    {{ ui.button("+1", size="small", attrs={"data-bpm": "1", "aria-label": "Tempo plus 1"}) }}
+    {{ ui.button("+5", size="small", attrs={"data-bpm": "5", "aria-label": "Tempo plus 5"}) }}
+  </div>
+  {% call ui.group() %}
+    {{ ui.range_row("volume", "Volume", 0.7, attrs={"id": "jam-volume"}) }}
+  {% endcall %}
+  {% call ui.section("Scale to play") %}
+    <p id="jam-scale" class="scale-notes">A blues: A C D D# E G</p>
+    <div class="cluster">
+      {{ ui.link_button("See the scale", "/scales", size="small", attrs={"id": "jam-link-scales"}) }}
+      {{ ui.link_button("Play it back", "/listen", size="small", attrs={"id": "jam-link-listen"}) }}
+    </div>
+  {% endcall %}
+</div>
+<script type="module" src="/static/js/jam-page.js"></script>
+{% endblock %}

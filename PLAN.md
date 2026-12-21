@@ -327,18 +327,18 @@ test file. Do not touch templates, routes or CSS in this run: Claude does those 
 ## By hand: Claude (H-tasks; the loop skips `[~]`)
 Pages, page glue, Web Audio and review. Marked `[x]` when done, in a commit of their own.
 - [x] H01: Shared tools nav (was T102): `app/tools.py` (ROOTS, SCALES, TOOLS, `parse_scale_params`), `partials/tools_nav.html`, used on `/tuner` and `/metronome`; `tests/test_tools.py`.
-- [~] H02: `fretboard-view.js` (`renderFretboard`, `markPlayed`) + fretboard CSS in `pages.css`, with a fake-DOM test (was T107). Needs L01–L05.
-- [~] H03: `/scales` page and `scales-page.js` (was T108, T109). Needs H01, H02, L27.
-- [~] H04: `jam.js` `JamPlayer` (Web Audio look-ahead player and the synth voices), fake-AudioContext test (was T115). Needs L12–L14.
-- [~] H05: `/jam` page and `jam-page.js` (was T117, T118). Needs H04, L06–L08, L15.
-- [~] H06: "Practise by ear" page `/items/{id}/ear/{attachment_id}`, `ear-page.js`, link from each audio file (was T122, T123). Needs L16–L19.
-- [~] H07: "Open in Spotify/YouTube" on the item page and the link hint on the item form (was T125). Needs L20.
-- [~] H08: `/listen` page and `listen-page.js` (was T134–T136). Needs H01, H02, L21–L26.
-- [~] H09: Cross-links between Scales, Jam and Listen; README "Tools", "Using it" and "Deploying" (was T137, T47).
+- [x] H02: `fretboard-view.js` (`renderFretboard`, `markPlayed`) + fretboard CSS in `pages.css`, with a fake-DOM test (was T107). Needs L01–L05.
+- [x] H03: `/scales` page and `scales-page.js` (was T108, T109). Needs H01, H02, L27.
+- [x] H04: `jam.js` `JamPlayer` (Web Audio look-ahead player and the synth voices), fake-AudioContext test (was T115). Needs L12–L14.
+- [x] H05: `/jam` page and `jam-page.js` (was T117, T118). Needs H04, L06–L08, L15.
+- [x] H06: "Practise by ear" page `/items/{id}/ear/{attachment_id}`, `ear-page.js`, link from each audio file (was T122, T123). Needs L16–L19.
+- [x] H07: "Open in Spotify/YouTube" on the item page and the link hint on the item form (was T125). Needs L20.
+- [x] H08: `/listen` page and `listen-page.js` (was T134–T136). Needs H01, H02, L21–L26.
+- [x] H09: Cross-links between Scales, Jam and Listen; README "Tools", "Using it" and "Deploying" (was T137, T47).
 - [x] H10: Takes list and compare on the item page (was T37, T38; the devbox has a partial T37 patch in `.agent/`).
 - [x] H11: Accessibility pass over every page (was T41); register `sw.js` from a module script (after L28).
 - [x] H12: Remove the old layout files (T69).
-- [~] H13: Review the loop's commits, redo skipped L-tasks, check every new page in the browser on desktop and phone width, listen to the jam sounds, then mark the run PR ready.
+- [x] H13: Review the loop's commits, redo skipped L-tasks, check every new page in the browser on desktop and phone width, listen to the jam sounds, then mark the run PR ready.
 
 ## Round 3 (rest): takes
 - [x] T35: Takes upload (SPEC 8.2) in `app/takes.py`: `sniff_audio(first_bytes) -> "webm"|"mp4"|"ogg"|None`, `POST /api/items/{id}/takes`. Add `MAX_TAKE_BYTES` (default 25 MB) to Settings. Write `tests/test_takes_upload.py` (each of the three formats with crafted header bytes → 201, row + file; wrong bytes → 415; declared mp4 with WebM bytes → 415; too big → 413; duration 0 and 601 → 422).

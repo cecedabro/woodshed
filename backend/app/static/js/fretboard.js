@@ -102,7 +102,7 @@ export function fretboardModel(positions, maxFret = 15, labels = "note") {
     const cls = p.isRoot ? "fb-dot is-root" : "fb-dot";
     let label = "";
     if (labels === "note") {
-      label = p.isRoot ? p.note : "";
+      label = p.note;
     } else if (labels === "degree") {
       label = String(p.degree);
     }

@@ -123,7 +123,15 @@ def seeded(db: Session) -> dict[str, int]:
     db.commit()
     takes = [t.id for t in db.query(Take).order_by(Take.id)]
     tab = db.query(Attachment).filter_by(kind="tab").one()
-    return {"item": item.id, "routine": routine.id, "a": takes[0], "b": takes[1], "tab": tab.id}
+    audio = db.query(Attachment).filter_by(kind="audio").one()
+    return {
+        "item": item.id,
+        "routine": routine.id,
+        "a": takes[0],
+        "b": takes[1],
+        "tab": tab.id,
+        "audio": audio.id,
+    }
 
 
 def _pages(ids: dict[str, int]) -> list[str]:
@@ -146,6 +154,10 @@ def _pages(ids: dict[str, int]) -> list[str]:
         f"/run/item/{i}?minutes=10",
         "/metronome",
         "/tuner",
+        "/scales",
+        "/jam",
+        "/listen",
+        f"/items/{i}/ear/{ids['audio']}",
         "/progress",
         "/settings",
         "/styleguide",

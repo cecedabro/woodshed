@@ -1,5 +1,6 @@
 """Jinja2 environment and template filters (SPEC 10.1)."""
 
+import urllib.parse
 from datetime import datetime
 from html import escape
 from pathlib import Path
@@ -11,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.clock import LOCAL_TZ
+from app.links import link_service
 from app.tools import TOOLS
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[0] / "templates"
@@ -22,6 +24,9 @@ env = Environment(
 )
 env.globals["enumerate"] = enumerate
 env.globals["TOOLS"] = TOOLS
+env.globals["zip"] = zip
+env.filters["url_host"] = lambda url: urllib.parse.urlsplit(url).hostname or url
+env.globals["link_service"] = link_service
 
 
 def get_theme(app: FastAPI) -> str:

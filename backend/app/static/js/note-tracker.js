@@ -32,6 +32,7 @@ export function createNoteTracker() {
 
       const note = noteFor(freq, a4);
       const midi = note.midi;
+      silentCount = 0; // only nulls in a row count as silence
 
       if (noteOn) {
         if (midi === currentMidi) {

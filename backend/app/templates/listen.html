@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+
+{% block title %}Listen{% endblock %}
+
+{% block content %}
+<div class="stack-lg" id="listen" data-a4="{{ a4 }}">
+  {% set tool = "listen" %}{% include "partials/tools_nav.html" %}
+  <div class="tuner">
+    <p class="tuner-note" id="listen-note">–</p>
+    <p class="tuner-status" id="listen-status" aria-live="polite">Play a note</p>
+  </div>
+  {{ ui.button("Start listening", kind="primary", size="big", block=True, icon_name="mic", attrs={"id": "listen-toggle"}) }}
+  {% call ui.group() %}
+    {{ ui.select("device", "Input", [("", "Default input")], attrs={"id": "listen-device"}) }}
+    {{ ui.select("root", "Root", zip(roots, roots), selected=root, attrs={"id": "listen-root"}) }}
+    {{ ui.select("scale", "Scale", scales, selected=scale, attrs={"id": "listen-scale"}) }}
+  {% endcall %}
+  <div id="fretboard" class="fretboard-wrap" data-root="{{ root }}" data-scale="{{ scale }}"></div>
+  {% call ui.section(footer="Plug in your interface, press Start and play single notes.") %}
+    <div class="actions-split">
+      <p id="listen-score" class="scale-notes" aria-live="polite">In scale: 0 of 0 (0 %)</p>
+      {{ ui.button("Reset", size="small", attrs={"id": "listen-reset"}) }}
+    </div>
+  {% endcall %}
+  {{ ui.link_button("Backing tracks", "/jam", icon_name="play", attrs={"id": "listen-link-jam"}) }}
+</div>
+<script type="module" src="/static/js/listen-page.js"></script>
+{% endblock %}

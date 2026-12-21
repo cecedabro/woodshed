@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 import pytest
 from fastapi.testclient import TestClient
 
-from app.tools import ROOTS, SCALES, TOOLS, parse_scale_params
+from app.tools import PROGRESSIONS, ROOTS, SCALES, TOOLS, parse_scale_params, scale_notes
 
 SCALE_IDS = [
     "major",
@@ -85,7 +85,16 @@ def test_parse_scale_params_falls_back(
     assert parse_scale_params(root, scale) == expected
 
 
-@pytest.mark.parametrize(("path", "label"), [("/tuner", "Tuner"), ("/metronome", "Metronome")])
+@pytest.mark.parametrize(
+    ("path", "label"),
+    [
+        ("/tuner", "Tuner"),
+        ("/metronome", "Metronome"),
+        ("/scales", "Scales"),
+        ("/jam", "Jam"),
+        ("/listen", "Listen"),
+    ],
+)
 def test_tool_page_shows_every_tool_and_marks_itself(
     client: TestClient, path: str, label: str
 ) -> None:
@@ -94,3 +103,33 @@ def test_tool_page_shows_every_tool_and_marks_itself(
     links = nav_links(resp.text)
     assert [(href, text) for href, text, _ in links] == TOOLS
     assert [text for _, text, current in links if current == "true"] == [label]
+
+
+def test_tools_are_in_order() -> None:
+    assert [href for href, _ in TOOLS] == ["/tuner", "/metronome", "/scales", "/jam", "/listen"]
+
+
+@pytest.mark.parametrize(
+    ("root", "scale", "notes"),
+    [
+        ("A", "minor_pentatonic", ["A", "C", "D", "E", "G"]),
+        ("E", "blues", ["E", "G", "A", "A#", "B", "D"]),
+        ("C", "major", ["C", "D", "E", "F", "G", "A", "B"]),
+        ("H", "major", []),
+        ("C", "nope", []),
+    ],
+)
+def test_scale_notes(root: str, scale: str, notes: list[str]) -> None:
+    assert scale_notes(root, scale) == notes
+
+
+def test_progression_ids_match_progressions_js() -> None:
+    assert [pid for pid, _ in PROGRESSIONS] == [
+        "blues12",
+        "minor_blues",
+        "minor_vamp",
+        "rock_145",
+        "minor_rock",
+        "mixo_vamp",
+        "one_chord",
+    ]

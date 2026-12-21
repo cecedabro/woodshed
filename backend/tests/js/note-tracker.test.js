@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 import { createNoteTracker } from "../../app/static/js/note-tracker.js";
 
@@ -75,4 +75,15 @@ describe("createNoteTracker", () => {
     const third = t.push(432, 432);
     assert.deepStrictEqual(third, { type: "on", midi: 69, name: "A", octave: 4 });
   });
+});
+
+test("single dropouts between readings of the same note do not end it", () => {
+  const t = createNoteTracker();
+  const a = 440;
+  t.push(a); t.push(a);
+  assert.equal(t.push(a).type, "on");
+  assert.equal(t.push(null), null);
+  assert.equal(t.push(a), null);
+  assert.equal(t.push(null), null, "one null after a reading is not silence yet");
+  assert.equal(t.push(null).type, "off");
 });

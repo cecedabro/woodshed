@@ -229,3 +229,10 @@ test('each dot midi equals its position midi', () => {
     assert.equal(dots[i].midi, pos[i].midi, `dot ${i} midi mismatch`);
   }
 });
+
+test('labels "note" gives every dot its note name, not only the roots', () => {
+  const m = fretboardModel(fretPositions("A", "minor_pentatonic", 12), 12, "note");
+  const dots = m.shapes.filter((s) => s.kind === "dot");
+  assert.ok(dots.every((d) => d.label !== ""));
+  assert.ok(dots.some((d) => d.label === "C"));
+});

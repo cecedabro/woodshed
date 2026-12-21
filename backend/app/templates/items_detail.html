@@ -30,12 +30,16 @@
             {{ ui.row("Current BPM", value=item.current_bpm) }}
           {% endif %}
           {% if item.original_url %}
-            {{ ui.row("Original", href=item.original_url, attrs={"target":"_blank", "rel":"noopener"}) }}
+            {% set service = link_service(item.original_url) %}
+            {{ ui.row("Original", href=item.original_url, value=service or item.original_url|url_host, attrs={"target":"_blank", "rel":"noopener"}) }}
           {% endif %}
           {{ ui.row("Added", value=item.created_at|local_time) }}
           {{ ui.row("Updated", value=item.updated_at|local_time) }}
         {% endcall %}
       {% endcall %}
+      {% if item.original_url and link_service(item.original_url) %}
+        {{ ui.link_button("Open in " ~ link_service(item.original_url), item.original_url, size="small", icon_name="play", attrs={"target": "_blank", "rel": "noopener"}) }}
+      {% endif %}
     </div>
     <div>
       {% call ui.section("Notes") %}
@@ -60,6 +64,7 @@
                     <audio class="audio" controls preload="none">
                       <source src="/media/attachment/{{ att.id }}" type="{{ att.content_type }}">
                     </audio>
+                    {{ ui.link_button("Practise by ear", "/items/" ~ item.id ~ "/ear/" ~ att.id, size="small", icon_name="music") }}
                     <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form">
                       {{ ui.button("Remove", kind="secondary", type="submit", size="small", icon_name="trash", attrs={"aria-label": "Remove file"}) }}
                     </form>

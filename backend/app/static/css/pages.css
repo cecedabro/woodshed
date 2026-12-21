@@ -29,8 +29,25 @@
 
 .take-note-text {
   font-size: var(--fs-small);
+}
 
 /* Tools segmented control (SPEC 15.1): five entries may not fit a phone, so it scrolls sideways. */
 .tools-nav {
   overflow-x: auto;
 }
+@media (max-width: 30rem) {
+  .tools-nav .segmented a { font-size: var(--fs-caption); padding-inline: var(--s-1); }
+}
+
+/* Fretboard (scales, listen) */
+.fretboard-wrap { overflow-x: auto; }
+.fretboard { width: 100%; min-width: 34rem; height: auto; display: block; }
+.fb-string { stroke: var(--c-line); stroke-width: 1.5; }
+.fb-fret { stroke: var(--c-hair); stroke-width: 1; }
+.fb-nut { stroke: var(--c-dim); stroke-width: 4; }
+.fb-inlay { fill: var(--c-hair); }
+.fb-dot { fill: var(--c-group-pressed); stroke: var(--c-dim); }
+.fb-dot.is-root { fill: var(--c-accent); stroke: var(--c-accent-edge); }
+.fb-dot.is-played { fill: var(--c-ok); stroke: var(--c-text); stroke-width: 2; }
+.fb-dot-label { fill: var(--c-text); font-size: var(--fs-small); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fb-dot.is-root + .fb-dot-label { fill: var(--c-on-accent); }
