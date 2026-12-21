@@ -65,7 +65,7 @@
                       <source src="/media/attachment/{{ att.id }}" type="{{ att.content_type }}">
                     </audio>
                     {{ ui.link_button("Practise by ear", "/items/" ~ item.id ~ "/ear/" ~ att.id, size="small", icon_name="music") }}
-                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form">
+                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form" data-confirm="Remove this file? It is deleted for good.">
                       {{ ui.button("Remove", kind="secondary", type="submit", size="small", icon_name="trash", attrs={"aria-label": "Remove file"}) }}
                     </form>
                   {% endfor %}
@@ -77,7 +77,7 @@
                     {% set row_href = "/items/" ~ item.id ~ "/tab/" ~ att.id if kind == "tab" else "/media/attachment/" ~ att.id %}
                     {{ ui.row(att.label or att.original_name, value=att.size_bytes ~ " bytes",
                               href=row_href) }}
-                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form">
+                    <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form" data-confirm="Remove this file? It is deleted for good.">
                       {{ ui.button("Remove", kind="secondary", type="submit", size="small", icon_name="trash", attrs={"aria-label": "Remove file"}) }}
                     </form>
                   {% endfor %}

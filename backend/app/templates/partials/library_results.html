@@ -1,0 +1,30 @@
+{% import "_ui.html" as ui %}
+{%- set qs = ("q=" ~ q|urlencode) if q else "" %}
+{{ ui.segmented_links("Kind", [
+    ("/library" ~ ("?" ~ qs if qs else ""), "All", not kind_filter),
+    ("/library?kind=song" ~ ("&" ~ qs if qs else ""), "Songs", kind_filter == "song"),
+    ("/library?kind=exercise" ~ ("&" ~ qs if qs else ""), "Exercises", kind_filter == "exercise")
+  ]) }}
+<div aria-live="polite">
+{% if not groups and q %}
+  {{ ui.empty("No matches", "Nothing in the library matches “" ~ q ~ "”.", icon_name="search") }}
+{% elif not groups %}
+  {{ ui.empty("No items", "Add the songs and exercises you're working on.", "/items/new", "Add a song") }}
+{% else %}
+  {% for status, items in groups.items() %}
+    {% call ui.section(status|capitalize) %}
+      {% call ui.group() %}
+        {% for item in items %}
+          {{ ui.row(
+            item.title,
+            sub=item.artist or "Exercise",
+            value=(item.current_bpm ~ " bpm") if item.current_bpm else None,
+            href="/items/" ~ item.id,
+            thumb=("/media/cover/" ~ item.id) if item.has_cover else None
+          ) }}
+        {% endfor %}
+      {% endcall %}
+    {% endcall %}
+  {% endfor %}
+{% endif %}
+</div>

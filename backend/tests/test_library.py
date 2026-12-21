@@ -211,3 +211,72 @@ def test_library_combined_kind_and_search(client: TestClient, db) -> None:
     assert "Zebra Crossing" in html
     assert "Blues Song" not in html
     assert "Zebra Drill" not in html
+
+
+# --- Live search (htmx) ------------------------------------------------------
+
+
+def test_library_search_matches_artist(client: TestClient, db) -> None:
+    from app.models import Item
+
+    db.add(Item(kind="song", title="Little Wing", artist="Jimi Hendrix"))
+    db.add(Item(kind="song", title="Texas Flood", artist="Stevie Ray Vaughan"))
+    db.add(Item(kind="exercise", title="Hendrix chord drill"))
+    db.commit()
+
+    html = _html(client, "/library?q=hendrix")
+
+    assert "Little Wing" in html
+    assert "Hendrix chord drill" in html
+    assert "Texas Flood" not in html
+
+
+def test_library_htmx_request_returns_only_the_results(client: TestClient, db) -> None:
+    from app.models import Item
+
+    db.add(Item(kind="song", title="Zebra Crossing"))
+    db.add(Item(kind="song", title="Morning Sun"))
+    db.commit()
+
+    resp = client.get("/library?q=zebra", headers={"HX-Request": "true"})
+
+    assert resp.status_code == 200
+    assert "Zebra Crossing" in resp.text
+    assert "Morning Sun" not in resp.text
+    assert "<html" not in resp.text
+    assert 'id="library-results"' not in resp.text
+    assert "HX-Request" in resp.headers["vary"]
+
+
+def test_library_history_restore_gets_the_full_page(client: TestClient) -> None:
+    resp = client.get(
+        "/library?q=x", headers={"HX-Request": "true", "HX-History-Restore-Request": "true"}
+    )
+    assert "<html" in resp.text
+
+
+def test_library_search_input_is_live(client: TestClient) -> None:
+    html = _html(client)
+    assert 'hx-get="/library"' in html
+    assert 'hx-target="#library-results"' in html
+    assert "input changed delay:" in html
+    assert 'id="library-results"' in html
+
+
+def test_library_no_matches_message(client: TestClient, db) -> None:
+    from app.models import Item
+
+    db.add(Item(kind="song", title="Morning Sun"))
+    db.commit()
+
+    html = _html(client, "/library?q=zzzz")
+
+    assert "No matches" in html
+    assert "zzzz" in html
+
+
+def test_library_kind_links_keep_the_search(client: TestClient) -> None:
+    html = _html(client, "/library?q=blues&kind=song")
+    assert 'href="/library?kind=exercise&amp;q=blues"' in html
+    assert 'href="/library?q=blues"' in html
+    assert 'hx-get="/library?kind=song"' in html

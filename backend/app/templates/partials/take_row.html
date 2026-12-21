@@ -12,7 +12,8 @@
     {{ ui.button("Save note", size="small", type="submit") }}
   </form>
   <form method="post" action="/items/{{ take.item_id }}/takes/{{ take.id }}/_delete"
-        hx-post="/items/{{ take.item_id }}/takes/{{ take.id }}/_delete" hx-target="#take-{{ take.id }}" hx-swap="outerHTML">
+        hx-post="/items/{{ take.item_id }}/takes/{{ take.id }}/_delete" hx-target="#take-{{ take.id }}" hx-swap="outerHTML"
+        hx-confirm="Delete this take? The recording is removed for good.">
     {{ ui.button("Delete", kind="ghost", size="small", type="submit", icon_name="trash", attrs={"aria-label": "Delete take from " ~ (take.recorded_at|local_time)}) }}
   </form>
 </div>

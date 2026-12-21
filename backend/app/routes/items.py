@@ -45,14 +45,20 @@ def get_library(request: Request) -> HTMLResponse:
             groups = group_by_status(items)
         finally:
             db.close()
+    # htmx live search swaps only the results (a history restore needs the full page)
+    partial = request.headers.get("HX-Request") == "true" and not request.headers.get(
+        "HX-History-Restore-Request"
+    )
+    template = "partials/library_results.html" if partial else "library.html"
     return HTMLResponse(
-        env.get_template("library.html").render(
+        env.get_template(template).render(
             active="library",
             groups=groups,
             kind_filter=kind,
             q=q,
             theme=get_theme(request.app),
-        )
+        ),
+        headers={"Vary": "HX-Request"},
     )
 
 

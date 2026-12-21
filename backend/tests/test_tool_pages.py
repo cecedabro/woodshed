@@ -243,3 +243,16 @@ def test_readme_lists_the_tools() -> None:
     readme = (Path(__file__).resolve().parents[2] / "README.md").read_text()
     for path in ("/tuner", "/metronome", "/scales", "/jam", "/listen", "/ear/"):
         assert path in readme, path
+
+
+def test_destructive_buttons_ask_first(client: TestClient, db: Session) -> None:
+    item = _item(db)
+    _attachment(db, item, "audio")
+    html = client.get(f"/items/{item.id}").text
+    assert 'data-confirm="Remove this file?' in html
+    take_row = (
+        Path(__file__).resolve().parents[1] / "app" / "templates" / "partials" / "take_row.html"
+    ).read_text()
+    assert "hx-confirm=" in take_row
+    app_js = (Path(__file__).resolve().parents[1] / "app" / "static" / "js" / "app.js").read_text()
+    assert "data-confirm" in app_js or "dataset.confirm" in app_js

@@ -4,7 +4,7 @@ import re
 from datetime import UTC, datetime
 
 from pydantic import BaseModel, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Item
@@ -167,12 +167,18 @@ def filter_items(
     kind: str | None = None,
     q: str | None = None,
 ) -> list[Item]:
-    """Return items filtered by *kind* and/or case-insensitive *q* title search."""
+    """Return items filtered by *kind* and/or a case-insensitive *q* on title or artist."""
     stmt = select(Item).order_by(Item.title)
     if kind is not None:
         stmt = stmt.where(Item.kind == kind)
     if q is not None and q.strip():
-        stmt = stmt.where(func.lower(Item.title).contains(q.strip().lower()))
+        needle = q.strip().lower()
+        stmt = stmt.where(
+            or_(
+                func.lower(Item.title).contains(needle),
+                func.lower(func.coalesce(Item.artist, "")).contains(needle),
+            )
+        )
     return list(db.scalars(stmt).all())
 
 
