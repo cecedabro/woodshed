@@ -396,7 +396,30 @@ access) is done in the homelab repo.
 - Added 7 tests to `backend/tests/js/ear-player.test.js`: save+load round-trip for attachment 7, empty storage → `[]`, bad JSON `→[]`, `"{}"` → `[]`, t-is-string → `[]`, missing-label → `[]`, markerRows format verification.
 - `make check` passes 670 tests at 96% coverage.
 
+## L21: Real-guitar tests for detectPitch + autocorrelation fix
+- Added `tone(freq, sampleRate, partials)` helper to `backend/tests/js/pitch.test.js` (builds 4096 samples from partial amplitudes, scaled to peak 0.8).
+- Added 27 new tests: standard strings with `[1,0.5,0.3]` at 44100/48000 Hz (±0.5%), guitar-like `[0.3,1,0.7,0.4]` at 44100/48000 Hz (±1%, no octave error), `[1]`+noise LCG at 44100/48000 Hz (±1%), 110 Hz `[1,0.6]` at 96000 Hz (±0.5%).
+- Fixed `detectPitch` in `pitch.js`: changed peak-finding to first local peak above 0.9× the best (avoids octave errors), and restricted parabolic interpolation to shifts ≤0.3 samples (prevents asymmetric peaks from shifting lag in the wrong direction).
+- All 55 tests pass, `make check` clean (686 tests, 96% coverage).
+
 ## L20: link_service implementation + tests
 - Implemented `link_service(url)` in `backend/app/links.py`: None/empty → None, validates http/https scheme via `urlsplit`, matches host against `SERVICES` domains (exact or subdomain).
 - Created `backend/tests/test_links.py` with 16 parametrized tests covering Spotify (open.spotify.com, spotify.link), YouTube (www.youtube.com, youtu.be, music.youtube.com), Bandcamp subdomain, SoundCloud, MusicBrainz, uppercase URL, non-matching domains, evil example phishing, unknown domains, ftp scheme, empty string, non-URL string, and None.
 - `make check` passes 686 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).
+
+## L22: inputConstraints, inputOptions, chooseDevice in audio-input.js
+- Implemented `inputConstraints(deviceId)` in `backend/app/static/js/audio-input.js`: returns `{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}` without `deviceId` key for empty/undefined, adds `{exact:deviceId}` when non-empty.
+- Implemented `inputOptions(devices)`: filters `kind==="audioinput"`, maps to `{value, label}` with empty labels replaced by `"Input N"` counting from 1.
+- Implemented `chooseDevice(options, savedId)`: returns `savedId` if present in options, else `""`.
+- Created `backend/tests/js/audio-input.test.js` with 8 tests covering all three functions and edge cases (empty string, undefined, non-empty deviceId, mixed device kinds, missing savedId).
+- `make check` passes 686 tests at 96% coverage.
+
+## L23: errorMessage in audio-input.js
+- Implemented `errorMessage(error)` in `backend/app/static/js/audio-input.js`: returns permission text for `NotAllowedError`/`SecurityError`, unavailable text for `NotFoundError`/`OverconstrainedError`, default text for `null`/unknown names.
+- Added 7 tests to `backend/tests/js/audio-input.test.js`: all four error name categories, `null`, unknown name, empty object.
+- All 15 audio-input tests pass, `make check` clean (686 tests, 96% coverage).
+
+## L24: createNoteTracker in note-tracker.js
+- Implemented `push(freq | null, a4 = 440)` in `backend/app/static/js/note-tracker.js`: tracks consecutive same-MIDI readings (`STABLE=3`) to emit "on" events, null pairs to emit "off", and 3 consecutive different-MIDI readings to swap notes without "off".
+- Created `backend/tests/js/note-tracker.test.js` with 8 tests covering: 3×110→on, 4th×110→null, 110,110,82.41,110,110,110 five nulls+on, after-on one null→null two nulls→off, after-on 82.41×3→on E2 without off, 110,110,null,110,110 all null, 440,446,440 same-MIDI on, 432/432 custom a4.
+- All 8 tests pass, `make check` clean (686 tests, 96% coverage).

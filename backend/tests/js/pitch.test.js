@@ -200,3 +200,113 @@ test("detectPitch 440 Hz with 0.1 s duration → within ±2%", () => {
   const freq = detectPitch(buf, SAMPLE_RATE);
   assertFreq(null, freq, 440, 2);
 });
+
+// --- Helper: tone with partials ---
+
+/**
+ * Build 4096 samples from partial amplitudes.
+ * @param {number} freq - fundamental frequency in Hz
+ * @param {number} sampleRate - sample rate
+ * @param {number[]} partials - amplitudes [1st, 2nd, 3rd, …]
+ * @returns {Float32Array}
+ */
+function tone(freq, sampleRate, partials) {
+  const n = 4096;
+  const buf = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let val = 0;
+    for (let p = 0; p < partials.length; p++) {
+      val += partials[p] * Math.sin(2 * Math.PI * freq * (p + 1) * (i / sampleRate));
+    }
+    buf[i] = val;
+  }
+  // Scale so the absolute peak is 0.8
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Math.abs(buf[i]);
+    if (a > peak) peak = a;
+  }
+  const scale = peak > 0 ? 0.8 / peak : 1;
+  for (let i = 0; i < n; i++) buf[i] *= scale;
+  return buf;
+}
+
+// --- detectPitch: STANDARD strings with partials [1, 0.5, 0.3] at 44100 ---
+
+for (const [label, freq] of STANDARD) {
+  test(`detectPitch ${label} (${freq} Hz) partials [1,0.5,0.3] 44100 within ±0.5%`, () => {
+    const buf = tone(freq, 44100, [1, 0.5, 0.3]);
+    const detected = detectPitch(buf, 44100);
+    assertFreq(null, detected, freq, 0.5);
+  });
+}
+
+// --- detectPitch: STANDARD strings with partials [1, 0.5, 0.3] at 48000 ---
+
+for (const [label, freq] of STANDARD) {
+  test(`detectPitch ${label} (${freq} Hz) partials [1,0.5,0.3] 48000 within ±0.5%`, () => {
+    const buf = tone(freq, 48000, [1, 0.5, 0.3]);
+    const detected = detectPitch(buf, 48000);
+    assertFreq(null, detected, freq, 0.5);
+  });
+}
+
+// --- detectPitch: guitar-like partials [0.3, 1, 0.7, 0.4] at 44100 ---
+
+for (const [label, freq] of STANDARD) {
+  test(`detectPitch ${label} (${freq} Hz) guitar partials [0.3,1,0.7,0.4] 44100 within ±1%`, () => {
+    const buf = tone(freq, 44100, [0.3, 1, 0.7, 0.4]);
+    const detected = detectPitch(buf, 44100);
+    assertFreq(null, detected, freq, 1);
+  });
+}
+
+// --- detectPitch: guitar-like partials [0.3, 1, 0.7, 0.4] at 48000 ---
+
+for (const [label, freq] of STANDARD) {
+  test(`detectPitch ${label} (${freq} Hz) guitar partials [0.3,1,0.7,0.4] 48000 within ±1%`, () => {
+    const buf = tone(freq, 48000, [0.3, 1, 0.7, 0.4]);
+    const detected = detectPitch(buf, 48000);
+    assertFreq(null, detected, freq, 1);
+  });
+}
+
+// --- detectPitch: pure tone [1] + deterministic noise ±0.05 at 44100 ---
+
+test("detectPitch 440 Hz tone [1]+noise 44100 within ±1%", () => {
+  const n = 4096;
+  const buf = new Float32Array(n);
+  let seed = 42;
+  for (let i = 0; i < n; i++) {
+    // LCG: glibc parameters
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const noise = ((seed / 0x7fffffff) - 0.5) * 0.1; // ±0.05
+    buf[i] = 0.8 * Math.sin(2 * Math.PI * 440 * (i / 44100)) + noise;
+  }
+  const detected = detectPitch(buf, 44100);
+  assertFreq(null, detected, 440, 1);
+});
+
+// --- detectPitch: pure tone [1] + deterministic noise ±0.05 at 48000 ---
+
+test("detectPitch 440 Hz tone [1]+noise 48000 within ±1%", () => {
+  const n = 4096;
+  const buf = new Float32Array(n);
+  let seed = 42;
+  for (let i = 0; i < n; i++) {
+    // LCG: glibc parameters
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const noise = ((seed / 0x7fffffff) - 0.5) * 0.1; // ±0.05
+    buf[i] = 0.8 * Math.sin(2 * Math.PI * 440 * (i / 48000)) + noise;
+  }
+  const detected = detectPitch(buf, 48000);
+  assertFreq(null, detected, 440, 1);
+});
+
+// --- detectPitch: 110 Hz [1, 0.6] at 96000 within ±0.5% ---
+
+test("detectPitch 110 Hz tone [1,0.6] 96000 within ±0.5%", () => {
+  const buf = tone(110, 96000, [1, 0.6]);
+  const detected = detectPitch(buf, 96000);
+  assertFreq(null, detected, 110, 0.5);
+});

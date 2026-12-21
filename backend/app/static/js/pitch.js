@@ -41,34 +41,43 @@ export function detectPitch(samples, sampleRate) {
     r[l] = s;
   }
 
-  // Find the best lag: highest correlation that is also a local peak
-  let bestLag = minLag;
+  // Normalise by r[0]
+  const r0 = r[0];
+  if (r0 <= 0) return null;
+  for (let l = 0; l <= maxLag; l++) r[l] /= r0;
+
+  // Find the global maximum in the search range
   let bestVal = r[minLag];
   for (let l = minLag + 1; l <= maxLag; l++) {
-    if (r[l] > bestVal) {
-      bestVal = r[l];
-      bestLag = l;
-    }
+    if (r[l] > bestVal) bestVal = r[l];
   }
-
-  // Require the best value to be positive
   if (bestVal <= 0) return null;
 
-  // Parabolic interpolation around the peak
-  let lag = bestLag;
-  if (bestLag > minLag && bestLag < maxLag) {
-    const a = r[bestLag - 1];
-    const b = r[bestLag];
-    const c = r[bestLag + 1];
+  // Find the first local peak above 0.9 × the best
+  let peakLag = -1;
+  for (let l = minLag; l <= maxLag; l++) {
+    const above = r[l] > 0.9 * bestVal;
+    const isPeak = l === 0 || l === maxLag || r[l] >= r[l - 1] && r[l] >= r[l + 1];
+    if (above && isPeak) {
+      peakLag = l;
+      break;
+    }
+  }
+  if (peakLag < 0) return null;
+
+  // Parabolic interpolation around the peak (only when the peak is well-formed)
+  let lag = peakLag;
+  if (peakLag > minLag && peakLag < maxLag) {
+    const a = r[peakLag - 1];
+    const b = r[peakLag];
+    const c = r[peakLag + 1];
     const denom = 2 * (2 * b - a - c);
     if (denom !== 0) {
-      lag = bestLag + (a - c) / denom;
-    }
-  } else if (bestLag === minLag && bestLag < maxLag) {
-    // Peak at lower boundary — bias upward if the neighbor is higher
-    const delta = r[bestLag + 1] - r[bestLag];
-    if (delta > 0) {
-      lag = bestLag + 0.5;
+      const shift = (a - c) / denom;
+      // Only apply if the peak is symmetric enough (shift within ±0.3 samples)
+      if (Math.abs(shift) <= 0.3) {
+        lag = peakLag + shift;
+      }
     }
   }
 
