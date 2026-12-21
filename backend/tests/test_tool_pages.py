@@ -268,7 +268,7 @@ def test_item_page_shows_year(client: TestClient, db: Session) -> None:
     html = client.get(f"/items/{item.id}").text
     assert re.search(r'row-title">Year</span>.*?row-value">1983<', html, re.S)
     plain = _item(db)
-    assert "row-title\">Year<" not in client.get(f"/items/{plain.id}").text
+    assert 'row-title">Year<' not in client.get(f"/items/{plain.id}").text
 
 
 def test_progress_chart_marks_alternate_week_labels(client: TestClient) -> None:
