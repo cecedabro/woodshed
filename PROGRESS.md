@@ -357,3 +357,7 @@ access) is done in the homelab repo.
 - Implemented `jamEvents(plan, fromMs, untilMs)` in `backend/app/static/js/jam-schedule.js`: iterates bars from the given start time, generates events via `barEvents(plan.style, chord)`, filters by time range, shapes with `time`, `dur` (converted from beats), `barCount`, `bar`, and `chord`, then sorts by time. Returns `[]` for empty chords.
 - Created `backend/tests/js/jam-schedule.test.js` with 8 tests: 9-event count with per-voice breakdown, snare at 10500, hat times, comp dur/midis, barCount/bar/chord assertions, empty range, empty chords, and sort verification.
 - `make check` passes 670 tests at 96% coverage. Pre-existing `recorder.test.js` failure (`afterEach` not defined in node:test) is unrelated to this task.
+
+## L13: More jamEvents tests
+- Added 6 tests to `backend/tests/js/jam-schedule.test.js`: multi-bar window `[12000,14000)` verifies 18 events with barCount 1/bar 1; bar 12 cycle verifies barCount 12, bar 0, chord A7; spanning window `[13000,15000)` confirms bars 1 and 2 present; adjacent windows `[10000,12345)` + `[12345,20000)` verify partition property (same events, none duplicated); bpm:60 snare timing at 11000; window before startTime returns `[]`. No code changes needed—`jamEvents` in `jam-schedule.js` handles all cases correctly.
+- `make check` passes 670 tests at 96% coverage.

@@ -76,3 +76,57 @@ test("events are sorted by time", () => {
     assert.ok(events[i].time >= events[i - 1].time, `events not sorted at index ${i}: ${events[i - 1].time} > ${events[i].time}`);
   }
 });
+
+// L13 tests
+test("[12000,14000) has 18 events, all barCount 1 and bar 1", () => {
+  const events = jamEvents(plan, 12000, 14000);
+  assert.equal(events.length, 18);
+  for (const e of events) {
+    assert.equal(e.barCount, 1);
+    assert.equal(e.bar, 1);
+  }
+});
+
+test("bar 12 (fromMs=34000) has bar 0, barCount 12, chord.name A7", () => {
+  const events = jamEvents(plan, 34000, 36000);
+  assert.ok(events.length > 0);
+  for (const e of events) {
+    assert.equal(e.barCount, 12);
+    assert.equal(e.bar, 0);
+    assert.equal(e.chord.name, "A7");
+  }
+});
+
+test("[13000,15000) contains events of bars 1 and 2", () => {
+  const events = jamEvents(plan, 13000, 15000);
+  const bars = new Set(events.map((e) => e.bar));
+  assert.ok(bars.has(1));
+  assert.ok(bars.has(2));
+  assert.equal(bars.size, 2);
+});
+
+test("[10000,12345) + [12345,20000) equals [10000,20000)", () => {
+  const a = jamEvents(plan, 10000, 12345);
+  const b = jamEvents(plan, 12345, 20000);
+  const combined = [...a, ...b];
+  const full = jamEvents(plan, 10000, 20000);
+  assert.equal(combined.length, full.length);
+  // Check same times and voices, none twice
+  for (let i = 0; i < combined.length; i++) {
+    assert.equal(combined[i].time, full[i].time);
+    assert.equal(combined[i].voice, full[i].voice);
+  }
+});
+
+test("bpm: 60, snare of bar 0 at 11000", () => {
+  const plan60 = { ...plan, bpm: 60 };
+  const events = jamEvents(plan60, 10000, 11500);
+  const snares = events.filter((e) => e.voice === "snare");
+  assert.equal(snares.length, 1);
+  assert.equal(snares[0].time, 11000);
+});
+
+test("[0,10000) is []", () => {
+  const events = jamEvents(plan, 0, 10000);
+  assert.deepEqual(events, []);
+});
