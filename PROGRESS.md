@@ -371,3 +371,8 @@ access) is done in the homelab repo.
 - Implemented `loadPrefs(storage)` and `savePrefs(storage, prefs)` in `backend/app/static/js/jam-prefs.js`: `loadPrefs` parses JSON, validates each field (key in NOTE_NAMES, progression in PROGRESSIONS, style in STYLES, bpm clamped 40–240, volume clamped 0–1, non-numbers default to 90/0.7), falls back one-by-one to DEFAULTS for invalid values, and returns full DEFAULTS on parse error or missing key. `savePrefs` stringifies prefs and writes to storage.
 - Created `backend/tests/js/jam-prefs.test.js` with 17 tests covering defaults, round-trips, bpm clamping/rounding, key/progression/style validation, volume clamping, non-number fallbacks, bad JSON, and storage write verification.
 - `make check` passes (exit 0) with 96% coverage and 7 Python tests. Pre-existing `recorder.test.js` failure (`afterEach` undefined) is unrelated.
+
+## L16: createLooper implementation + tests
+- Implemented `createLooper()` in `backend/app/static/js/looper.js`: returns `{a, b, setA(t), setB(t), clear(), active(), wrap(currentTime)}`. `setA` sets a and clears b if b < a + MIN_LOOP (0.5). `setB` returns false when a is null or t < a + MIN_LOOP, else sets b and returns true. `active()` is true when both set. `wrap` returns a when active and currentTime >= b, else null.
+- Created `backend/tests/js/looper.test.js` with 8 tests covering: initial state, setB before setA, setB rejection near a, setB acceptance, wrap boundaries, setA clearing b, setA keeping b when far, and clear().
+- `make check` passes 670 tests at 96% coverage. Pre-existing `recorder.test.js` failure is unrelated.
