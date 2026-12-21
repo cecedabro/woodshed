@@ -395,3 +395,8 @@ access) is done in the homelab repo.
 - Implemented `markerRows(list)` in `ear-player.js`: maps each marker to `{index, label, time: formatTime(m.t)}` using its positional index.
 - Added 7 tests to `backend/tests/js/ear-player.test.js`: save+load round-trip for attachment 7, empty storage → `[]`, bad JSON `→[]`, `"{}"` → `[]`, t-is-string → `[]`, missing-label → `[]`, markerRows format verification.
 - `make check` passes 670 tests at 96% coverage.
+
+## L20: link_service implementation + tests
+- Implemented `link_service(url)` in `backend/app/links.py`: None/empty → None, validates http/https scheme via `urlsplit`, matches host against `SERVICES` domains (exact or subdomain).
+- Created `backend/tests/test_links.py` with 16 parametrized tests covering Spotify (open.spotify.com, spotify.link), YouTube (www.youtube.com, youtu.be, music.youtube.com), Bandcamp subdomain, SoundCloud, MusicBrainz, uppercase URL, non-matching domains, evil example phishing, unknown domains, ftp scheme, empty string, non-URL string, and None.
+- `make check` passes 686 tests at 96% coverage (pre-existing recorder.test.js failure unrelated).

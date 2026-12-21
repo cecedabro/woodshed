@@ -1,5 +1,7 @@
 """Which service a song link points to (SPEC 17.4, docs/backend.md §tools)."""
 
+import urllib.parse
+
 SERVICES: dict[str, str] = {
     "spotify.com": "Spotify",
     "spotify.link": "Spotify",
@@ -18,4 +20,13 @@ def link_service(url: str | None) -> str | None:
     http or https. 3. host = hostname (already lower-cased by urlsplit). 4. for each domain in
     SERVICES: host == domain or host.endswith("." + domain) -> that name. 5. else None.
     """
-    raise NotImplementedError("L20")
+    if not url:
+        return None
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme.lower() not in ("http", "https"):
+        return None
+    host = parsed.hostname or ""
+    for domain, name in SERVICES.items():
+        if host == domain or host.endswith("." + domain):
+            return name
+    return None
