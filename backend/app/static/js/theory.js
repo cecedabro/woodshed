@@ -126,5 +126,8 @@ export function scaleSummary(root, scaleId) {
  * ("C#", "blues") -> "?root=C%23&scale=blues"
  */
 export function scalesQuery(root, scaleId) {
-  throw new Error("not implemented: L27");
+  const params = new URLSearchParams();
+  params.set("root", root);
+  params.set("scale", scaleId);
+  return "?" + params.toString();
 }

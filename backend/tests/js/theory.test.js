@@ -12,6 +12,7 @@ import {
   inScale,
   degreeOf,
   scaleSummary,
+  scalesQuery,
 } from "../../app/static/js/theory.js";
 
 // --- NOTE_NAMES ---
@@ -268,4 +269,18 @@ test("scaleSummary('D','harmonic_minor') → 'D harmonic minor: D E F G A A# C#'
     scaleSummary("D", "harmonic_minor"),
     "D harmonic minor: D E F G A A# C#",
   );
+});
+
+// --- scalesQuery ---
+
+test('scalesQuery("C#","blues") → "?root=C%23&scale=blues"', () => {
+  assert.equal(scalesQuery("C#", "blues"), "?root=C%23&scale=blues");
+});
+
+test('scalesQuery("A","minor_pentatonic") → "?root=A&scale=minor_pentatonic"', () => {
+  assert.equal(scalesQuery("A", "minor_pentatonic"), "?root=A&scale=minor_pentatonic");
+});
+
+test('scalesQuery("F#","major") → "?root=F%23&scale=major"', () => {
+  assert.equal(scalesQuery("F#", "major"), "?root=F%23&scale=major");
 });

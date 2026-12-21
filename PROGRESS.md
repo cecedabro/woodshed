@@ -439,3 +439,8 @@ access) is done in the homelab repo.
 - Implemented `statusText(isInScale, degree)` in `scoreboard.js`: returns `"In the scale (degree N)"` when in-scale with degree, `"In the scale"` when in-scale without degree, `"Outside the scale"` when not in-scale.
 - Added 6 tests to `backend/tests/js/scoreboard.test.js`: empty board, 2/3 case, 3/3 case, degree 3, degree null (in), degree null (out).
 - All 13 scoreboard tests pass, `make check` passes 686 tests at 96% coverage.
+
+## L27: scalesQuery implementation + tests
+- Implemented `scalesQuery(root, scaleId)` in `backend/app/static/js/theory.js`: builds a URL query string via `URLSearchParams`, returning `"?" + params.toString()` (URL-encodes sharps as `%23`).
+- Added 3 tests to `backend/tests/js/theory.test.js`: `("C#","blues")`→`"?root=C%23&scale=blues"`, `("A","minor_pentatonic")`→`"?root=A&scale=minor_pentatonic"`, `("F#","major")`→`"?root=F%23&scale=major"`.
+- All 49 theory tests pass, `make check` passes 686 tests at 96% coverage.
