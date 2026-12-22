@@ -151,44 +151,98 @@ def test_candidate_is_frozen() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _rel(rgid: str, date: str, primary: str = "Album", secondary: list[str] | None = None) -> dict:
-    return {
-        "date": date,
-        "release-group": {"id": rgid, "primary-type": primary, "secondary-types": secondary or []},
-    }
-
-
-def test_album_release_group_skips_singles_compilations_and_live() -> None:
-    from app.musicbrainz import album_release_group
-
-    releases = [
-        _rel("rg-single", "1969-03-10", primary="Single"),
-        _rel("rg-best-of", "1990-10-15", secondary=["Compilation"]),
-        _rel("rg-live", "1976-10-20", secondary=["Live"]),
-        _rel("rg-remaster", "2014-06-02"),
-        _rel("rg-debut", "1969-01-12"),
-    ]
-    assert album_release_group(releases) == "rg-debut"
-    assert album_release_group([_rel("rg-single", "1969", primary="Single")]) is None
-    assert album_release_group([]) is None
-
-
-def test_parse_sets_album_release_group() -> None:
+def test_parse_keeps_the_artist_id() -> None:
     data = {
         "recordings": [
             {
                 "id": "r1",
-                "title": "Good Times Bad Times",
-                "artist-credit": [{"name": "Led Zeppelin"}],
-                "first-release-date": "1969-01-12",
+                "title": "Black Dog",
+                "artist-credit": [{"name": "Led Zeppelin", "artist": {"id": "lz"}}],
+                "first-release-date": "1971-11-08",
                 "score": 100,
-                "releases": [
-                    _rel("rg-single", "1969-03-10", primary="Single"),
-                    _rel("rg-debut", "1969-01-12"),
-                ],
             }
         ]
     }
     (c,) = parse_recordings(data)
-    assert c.release_group_id == "rg-single"  # unchanged: the first release's group
-    assert c.album_release_group_id == "rg-debut"
+    assert c.artist_id == "lz"
+
+
+def _albums_fetch(groups: list[dict], tracks: dict[str, list[str]], urls: list[str]):
+    def fetch(url: str, ua: str, timeout: float) -> bytes:
+        urls.append(url)
+        if "/release-group?" in url:
+            return json.dumps({"release-groups": groups}).encode()
+        rg = url.rsplit("release-group=", 1)[1]
+        media = [{"tracks": [{"title": t} for t in tracks.get(rg, [])]}]
+        return json.dumps({"releases": [{"media": media}]}).encode()
+
+    return fetch
+
+
+def _group(rgid: str, date: str, secondary: list[str] | None = None) -> dict:
+    return {"id": rgid, "first-release-date": date, "secondary-types": secondary or []}
+
+
+def test_album_with_track_walks_studio_albums_in_release_order() -> None:
+    from app.musicbrainz import RateLimiter, album_with_track
+
+    groups = [
+        _group("rg-best-of", "1990", ["Compilation"]),
+        _group("rg-iv", "1971-11-08"),
+        _group("rg-live", "1976", ["Live"]),
+        _group("rg-ii", "1969-10-22"),
+        _group("rg-remaster", "2014"),
+    ]
+    tracks = {
+        "rg-ii": ["Whole Lotta Love"],
+        "rg-iv": ["Black Dog", "Rock and Roll"],
+        "rg-remaster": ["Black Dog (Remaster)"],
+        "rg-best-of": ["Black Dog"],
+    }
+    urls: list[str] = []
+    limiter = RateLimiter(clock=lambda: 0.0, sleep=lambda _s: None)
+    fetch = _albums_fetch(groups, tracks, urls)
+    assert album_with_track("Black Dog", "lz", limiter=limiter, _fetch=fetch) == "rg-iv"
+    assert "artist=lz" in urls[0] and "type=album" in urls[0]
+    assert [u.rsplit("=", 1)[1] for u in urls[1:]] == ["rg-ii", "rg-iv"]  # stops when found
+
+    urls.clear()
+    assert album_with_track("Stairway", "lz", limiter=limiter, _fetch=fetch, max_albums=2) is None
+    assert len(urls) == 3  # the album list plus at most two track lists
+
+
+def test_album_with_track_raises_when_musicbrainz_is_down() -> None:
+    from urllib.error import HTTPError
+
+    from app.musicbrainz import MBUnavailable, RateLimiter, album_with_track
+
+    def fetch(url: str, ua: str, timeout: float) -> bytes:
+        raise HTTPError(url, 503, "down", {}, None)  # type: ignore[arg-type]
+
+    limiter = RateLimiter(clock=lambda: 0.0, sleep=lambda _s: None)
+    try:
+        album_with_track("Black Dog", "lz", limiter=limiter, _fetch=fetch)
+    except MBUnavailable:
+        pass
+    else:
+        raise AssertionError("expected MBUnavailable")
+
+
+def test_album_with_track_retries_a_503() -> None:
+    from urllib.error import HTTPError
+
+    from app.musicbrainz import RateLimiter, album_with_track
+
+    inner = _albums_fetch([_group("rg-iv", "1971")], {"rg-iv": ["Black Dog"]}, [])
+    calls = {"n": 0}
+
+    def flaky(url: str, ua: str, timeout: float) -> bytes:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise HTTPError(url, 503, "slow down", {}, None)  # type: ignore[arg-type]
+        return inner(url, ua, timeout)
+
+    sleeps: list[float] = []
+    limiter = RateLimiter(clock=lambda: 0.0, sleep=sleeps.append)
+    assert album_with_track("Black Dog", "lz", limiter=limiter, _fetch=flaky) == "rg-iv"
+    assert 2.0 in sleeps

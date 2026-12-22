@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response, Streamin
 from app.models import Item
 from app.music import AlbumState, Music, MusicUnavailable, Track
 from app.music_service import add_track, link_item, link_items, linked_ids
-from app.musicbrainz import MBUnavailable, build_query, search
+from app.musicbrainz import MBUnavailable, album_with_track, build_query, search
 from app.templating import env, get_theme
 from app.tools import EAR_RATES
 
@@ -192,12 +192,16 @@ def get_item_music(request: Request, item_id: int) -> HTMLResponse:
 def _find_release_group(request: Request, item: Item) -> str:
     """The album of the song's best MusicBrainz match (raises LookupError when none).
 
-    A studio album wins over the single or compilation MusicBrainz happens to list first.
+    The artist's earliest studio album with the song wins; when there is none (a song
+    only on singles or compilations), the release MusicBrainz lists first.
     """
-    found = search(build_query(item.title, item.artist), settings=request.app.state.settings)
-    for c in found:
-        if c.album_release_group_id:
-            return c.album_release_group_id
+    settings = request.app.state.settings
+    found = search(build_query(item.title, item.artist), settings=settings)
+    best = next((c for c in found if c.artist_id), None)
+    if best is not None and best.artist_id:
+        album = album_with_track(best.title, best.artist_id, settings=settings)
+        if album:
+            return album
     for c in found:
         if c.release_group_id:
             return c.release_group_id
