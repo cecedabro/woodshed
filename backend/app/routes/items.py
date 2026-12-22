@@ -56,6 +56,7 @@ def get_library(request: Request) -> HTMLResponse:
             groups=groups,
             kind_filter=kind,
             q=q,
+            music_enabled=request.app.state.music.navidrome is not None,
             theme=get_theme(request.app),
         ),
         headers={"Vary": "HX-Request"},
@@ -117,6 +118,7 @@ def get_item_page(request: Request, item_id: int) -> HTMLResponse | RedirectResp
             tempo_history=tempo,
             takes=takes,
             has_cover=False,
+            music_enabled=bool(request.app.state.music.navidrome or request.app.state.music.lidarr),
             theme=get_theme(request.app),
         )
     )

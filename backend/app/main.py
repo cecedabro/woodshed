@@ -15,10 +15,13 @@ from app.auth import LoginRequiredMiddleware, get_login, post_login, post_logout
 from app.clock import LOCAL_TZ
 from app.config import Settings, check_production
 from app.db import make_engine, make_sessionmaker
+from app.music import make_music
+from app.music_service import start_sync
 from app.routes import (
     items_router,
     media_router,
     metronome_router,
+    music_router,
     progress_router,
     pwa_router,
     routines_router,
@@ -58,6 +61,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = make_engine(settings.DATABASE_URL)
     app.state.sessionmaker = make_sessionmaker(app.state.engine)
+    app.state.music = make_music(settings)
+    if app.state.music.navidrome is not None and settings.MUSIC_SYNC_MINUTES > 0:
+        navidrome = app.state.music.navidrome
+
+        @app.on_event("startup")
+        def _start_music_sync() -> None:
+            app.state.music_sync = start_sync(
+                app.state.sessionmaker, navidrome, settings.MUSIC_SYNC_MINUTES
+            )
+
+        @app.on_event("shutdown")
+        def _stop_music_sync() -> None:
+            app.state.music_sync.set()
 
     STATIC_DIR = Path(__file__).resolve().parents[0] / "static"
     app.mount("/static", RevalidatingStaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -196,6 +212,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(sessions_router)
     app.include_router(takes_router)
     app.include_router(tools_router)
+    app.include_router(music_router)
 
     return app
 

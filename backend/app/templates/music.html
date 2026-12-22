@@ -1,0 +1,46 @@
+{% import "_ui.html" as ui %}
+{% extends "base.html" %}
+
+{% block title %}Music library{% endblock %}
+{% block nav_title %}Music library{% endblock %}
+{% block nav_left %}{{ ui.nav_link("Library", "/library", back=True) }}{% endblock %}
+
+{% block content %}
+{% if not enabled %}
+  {{ ui.empty("Not connected", "Woodshed isn't connected to a music library yet. Set NAVIDROME_URL, NAVIDROME_USER and NAVIDROME_PASSWORD.", icon_name="music") }}
+{% else %}
+<div class="stack-lg">
+  {% if synced is not none %}
+    {% if synced < 0 %}{{ ui.alert("The music library didn't answer.", kind="error") }}
+    {% elif synced == 0 %}{{ ui.alert("Everything that can be linked already is.") }}
+    {% else %}{{ ui.alert("Linked " ~ synced ~ " song" ~ ("" if synced == 1 else "s") ~ " to the music library.", kind="success") }}{% endif %}
+  {% endif %}
+
+  {% if lidarr %}
+  {% call ui.section("Downloading", footer="From Lidarr's queue. Updates every few seconds.") %}
+    <div hx-get="/music/queue" hx-trigger="load, every 5s" hx-swap="innerHTML">
+      {% call ui.group(pad=True) %}<p class="small">Loading…</p>{% endcall %}
+    </div>
+  {% endcall %}
+  {% endif %}
+
+  {% call ui.section("Search the music library", footer="Add a track to practise it in Woodshed. To get a song that isn't here, add it to Woodshed with a MusicBrainz match and request it from its page.") %}
+    <div class="stack">
+      <form method="get" action="/music" role="search"
+            hx-get="/music" hx-trigger="submit" hx-target="#music-results" hx-push-url="true">
+        {{ ui.search("q", "Search the music library", q, "Song, artist or album", attrs={
+          "hx-get": "/music", "hx-trigger": "input changed delay:250ms, search",
+          "hx-target": "#music-results", "hx-replace-url": "true", "hx-sync": "closest form:replace" }) }}
+      </form>
+      <div id="music-results">{% include "partials/music_results.html" %}</div>
+    </div>
+  {% endcall %}
+
+  {% call ui.section("Sync", footer="Woodshed also does this by itself every few minutes.") %}
+    <form method="post" action="/music/sync">
+      {{ ui.button("Link my songs to the music library now", type="submit", block=True, icon_name="music") }}
+    </form>
+  {% endcall %}
+</div>
+{% endif %}
+{% endblock %}

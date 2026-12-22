@@ -51,6 +51,10 @@
     </div>
   </div>
 
+  {% if music_enabled and item.kind == "song" %}
+  <div hx-get="/items/{{ item.id }}/music" hx-trigger="load" hx-swap="outerHTML"></div>
+  {% endif %}
+
   {# Files and Tempo split #}
   <div class="split">
     <div>

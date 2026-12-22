@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     MAX_ATTACHMENT_BYTES: int = 100 * 1024 * 1024  # 100 MB
     MAX_TAKE_BYTES: int = 25 * 1024 * 1024  # 25 MB
     MB_USER_AGENT: str = "woodshed/1.0 (https://guitar.home.cedricschippers.dev)"
+    # The music stack (optional; empty = the features stay hidden). SPEC 19.
+    NAVIDROME_URL: str = ""
+    NAVIDROME_USER: str = ""
+    NAVIDROME_PASSWORD: str = ""
+    LIDARR_URL: str = ""
+    LIDARR_API_KEY: str = ""
+    LIDARR_ROOT_FOLDER: str = ""  # "" = Lidarr's first root folder
+    LIDARR_QUALITY_PROFILE_ID: int = 0  # 0 = Lidarr's first profile
+    LIDARR_METADATA_PROFILE_ID: int = 0
+    MUSIC_SYNC_MINUTES: int = 15  # how often items are linked to library tracks; 0 = never
 
 
 def check_production(settings: Settings) -> None:
