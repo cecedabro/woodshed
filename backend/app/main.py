@@ -68,7 +68,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         @app.on_event("startup")
         def _start_music_sync() -> None:
             app.state.music_sync = start_sync(
-                app.state.sessionmaker, navidrome, settings.MUSIC_SYNC_MINUTES
+                app.state.sessionmaker,
+                navidrome,
+                settings.MUSIC_SYNC_MINUTES,
+                import_albums=settings.MUSIC_IMPORT,
             )
 
         @app.on_event("shutdown")

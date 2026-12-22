@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Item
 from app.music import AlbumState, Music, MusicUnavailable, QueueEntry, Track
-from app.music_service import link_items
-from app.musicbrainz import Candidate
+from app.music_service import import_new_albums, import_tracks, link_items
+from app.musicbrainz import Candidate, MBUnavailable
 
 STAIRWAY = Track(
     id="s1",
@@ -31,6 +31,18 @@ class FakeNavidrome:
         self.tracks = tracks
         self.down = False
         self.ranges: list[str | None] = []
+        # albums, newest first: (id, created, tracks)
+        self.albums: list[tuple[str, str, list[Track]]] = [
+            ("al-iv", "2026-12-01T10:00:00Z", tracks)
+        ]
+
+    def newest_albums(self, size: int = 50, offset: int = 0) -> list[dict[str, str]]:
+        self._check()
+        return [{"id": a, "created": c} for a, c, _ in self.albums][offset : offset + size]
+
+    def album_tracks(self, album_id: str) -> list[Track]:
+        self._check()
+        return next((t for a, _, t in self.albums if a == album_id), [])
 
     def _check(self) -> None:
         if self.down:
@@ -168,11 +180,12 @@ def test_sync_links_songs(client: TestClient, nd: FakeNavidrome, db: Session) ->
     _song(db, "Stairway to Heaven")
     _song(db, "Kashmir")
     resp = client.post("/music/sync", follow_redirects=False)
-    assert resp.headers["location"] == "/music?synced=1"
-    assert "Linked 1 song" in client.get("/music?synced=1").text
+    # Stairway gets linked; Black Dog (new in the library) gets added
+    assert resp.headers["location"] == "/music?synced=1&added=1"
+    assert "Linked 1 song, added 1 new song" in client.get(resp.headers["location"]).text
     db.expire_all()
     ids = {i.title: i.navidrome_id for i in db.scalars(select(Item))}
-    assert ids == {"Stairway to Heaven": "s1", "Kashmir": None}
+    assert ids == {"Stairway to Heaven": "s1", "Kashmir": None, "Black Dog": "s2"}
 
 
 def test_link_items_skips_exercises_and_fills_year(nd: FakeNavidrome, db: Session) -> None:
@@ -324,3 +337,167 @@ def test_request_lidarr_down_shows_error(
     assert "Lidarr didn" in body
     db.expire_all()
     assert db.get(Item, item.id).music_requested_at is None  # type: ignore[union-attr]
+
+
+# ---------------------------------------------------------------------------
+# Importing new library albums
+# ---------------------------------------------------------------------------
+
+
+def test_import_new_albums_once_and_respects_deletions(nd: FakeNavidrome, db: Session) -> None:
+    assert import_new_albums(db, nd) == 2  # type: ignore[arg-type]
+    assert import_new_albums(db, nd) == 0  # type: ignore[arg-type]
+    dog = db.scalar(select(Item).where(Item.title == "Black Dog"))
+    assert dog is not None
+    db.delete(dog)
+    db.commit()
+    assert import_new_albums(db, nd) == 0  # type: ignore[arg-type]  # stays deleted
+
+    kashmir = Track(id="s9", title="Kashmir (Remaster)", artist="Led Zeppelin")
+    nd.albums.insert(0, ("al-pg", "2026-12-20T10:00:00Z", [kashmir]))
+    assert import_new_albums(db, nd) == 1  # type: ignore[arg-type]
+    assert db.scalar(select(Item).where(Item.navidrome_id == "s9")).title == "Kashmir"  # type: ignore[union-attr]
+
+
+def test_import_skips_other_takes_and_links_songs_already_there(
+    nd: FakeNavidrome, db: Session
+) -> None:
+    mine = _song(db, "Good Times Bad Times")
+    tracks = [
+        Track(id="t1", title="Black Dog (Basic Track With Guitar Overdubs)", artist="Led Zeppelin"),
+        Track(id="t2", title="Black Dog (Remaster)", artist="Led Zeppelin"),
+        Track(id="t3", title="Bathroom Sound (Track – No Vocal)", artist="Led Zeppelin"),
+        Track(id="t4", title="Good Times Bad Times (Remaster)", artist="Led Zeppelin"),
+        Track(id="t5", title="Black Dog", artist="Led Zeppelin"),  # same song again
+    ]
+    assert import_tracks(db, tracks) == 1
+    songs = {i.title: i.navidrome_id for i in db.scalars(select(Item))}
+    assert songs == {"Good Times Bad Times": "t4", "Black Dog": "t2"}
+    db.refresh(mine)
+    assert mine.navidrome_id == "t4"
+
+
+# ---------------------------------------------------------------------------
+# Get a song
+# ---------------------------------------------------------------------------
+
+
+def test_get_a_song_already_in_the_library_links_it(
+    client: TestClient, lidarr: FakeLidarr, db: Session
+) -> None:
+    resp = client.post(
+        "/music/get", data={"title": "black dog", "artist": "Led Zeppelin"}, follow_redirects=False
+    )
+    item = db.scalar(select(Item).where(Item.navidrome_id == "s2"))
+    assert item is not None and resp.headers["location"] == f"/items/{item.id}"
+    assert lidarr.requested == []
+    # asking again opens the same song
+    again = client.post("/music/get", data={"title": "Black Dog"}, follow_redirects=False)
+    assert again.headers["location"] == f"/items/{item.id}"
+    assert len(list(db.scalars(select(Item)))) == 1
+
+
+def test_get_a_new_song_requests_its_album(
+    client: TestClient, lidarr: FakeLidarr, db: Session
+) -> None:
+    single = Candidate(
+        "mb-2",
+        "Good Times Bad Times",
+        "Led Zeppelin",
+        1969,
+        "2:46",
+        "rg-single",
+        100,
+        "1969",
+        artist_id="lz",
+    )
+    with (
+        patch("app.routes.music.search", return_value=[single]),
+        patch("app.routes.music.album_with_track", return_value="rg-debut"),
+    ):
+        resp = client.post(
+            "/music/get",
+            data={"title": "Good Times Bad Times", "artist": "Led Zeppelin"},
+            follow_redirects=False,
+        )
+    item = db.scalar(select(Item).where(Item.title == "Good Times Bad Times"))
+    assert item is not None and resp.headers["location"] == f"/items/{item.id}"
+    assert lidarr.requested == ["rg-debut"]
+    assert item.release_group_id == "rg-debut" and item.music_requested_at is not None
+
+
+def test_get_a_song_when_musicbrainz_is_down(
+    client: TestClient, lidarr: FakeLidarr, db: Session
+) -> None:
+    with patch("app.routes.music.search", side_effect=MBUnavailable("HTTP 503")):
+        resp = client.post(
+            "/music/get",
+            data={"title": "Kashmir", "artist": "Led Zeppelin"},
+            follow_redirects=False,
+        )
+    item = db.scalar(select(Item).where(Item.title == "Kashmir"))
+    assert item is not None  # the song is kept, so it can be requested later
+    page = client.get(resp.headers["location"]).text
+    assert "MusicBrainz didn" in page and 'value="Kashmir"' in page
+    assert f'href="/items/{item.id}"' in page
+    assert lidarr.requested == []
+
+    empty = client.post("/music/get", data={"title": "  "}, follow_redirects=False)
+    assert "get_error=" in empty.headers["location"]
+
+
+def test_request_prefers_the_album_over_the_items_own_release_group(
+    client: TestClient, lidarr: FakeLidarr, db: Session
+) -> None:
+    # Picked in the new-item form: the item's release group is the single.
+    item = _song(db, "Good Times Bad Times", release_group_id="rg-single")
+    found = [
+        Candidate(
+            "mb",
+            "Good Times Bad Times",
+            "Led Zeppelin",
+            1969,
+            "",
+            "rg-single",
+            100,
+            "1969",
+            artist_id="lz",
+        )
+    ]
+    with (
+        patch("app.routes.music.search", return_value=found),
+        patch("app.routes.music.album_with_track", return_value="rg-debut"),
+    ):
+        client.post(f"/items/{item.id}/music/request")
+    assert lidarr.requested == ["rg-debut"]
+
+    # MusicBrainz down: the item's own release group is the fallback.
+    other = _song(db, "Communication Breakdown", release_group_id="rg-own")
+    with patch("app.routes.music.search", side_effect=MBUnavailable("HTTP 503")):
+        client.post(f"/items/{other.id}/music/request")
+    assert lidarr.requested == ["rg-debut", "rg-own"]
+
+
+# ---------------------------------------------------------------------------
+# Lidarr problems
+# ---------------------------------------------------------------------------
+
+
+def test_queue_and_item_show_a_failed_import(
+    client: TestClient, lidarr: FakeLidarr, db: Session
+) -> None:
+    lidarr.entries = [
+        QueueEntry(
+            "Led Zeppelin", "Led Zeppelin III", "rg-3", 100, "", "problem", "Has unmatched tracks"
+        )
+    ]
+    body = client.get("/music/queue").text
+    assert "Needs a look in Lidarr" in body and "Has unmatched tracks" in body
+    assert "<progress" not in body
+
+    item = _song(db, "Gallows Pole", release_group_id="rg-3")
+    lidarr.states["rg-3"] = AlbumState(
+        "problem", "Downloaded, but Lidarr couldn't add it: Has unmatched tracks"
+    )
+    section = client.get(f"/items/{item.id}/music").text
+    assert "couldn" in section and "Activity" in section and 'hx-trigger="every 30s"' in section

@@ -266,3 +266,36 @@ def test_search_returns_empty_list_when_no_recordings() -> None:
     )
 
     assert candidates == []
+
+
+def test_search_retries_a_503_then_gives_up() -> None:
+    """MusicBrainz's 503 ("slow down") is retried twice before MBUnavailable."""
+    from urllib.error import HTTPError
+
+    calls: list[str] = []
+
+    def busy(url: str, ua: str, timeout: float) -> bytes:
+        calls.append(url)
+        if len(calls) < 3:
+            raise HTTPError(url, 503, "slow down", {}, None)  # type: ignore[arg-type]
+        return b'{"recordings": []}'
+
+    sleeps: list[float] = []
+    limiter = RateLimiter(clock=lambda: 0, sleep=sleeps.append)
+    assert search("texas flood", _fetch=busy, limiter=limiter) == []
+    assert len(calls) == 3 and [s for s in sleeps if s > 1] == [2.0, 4.0]  # 1.0 = rate limit
+
+    calls.clear()
+
+    def down(url: str, ua: str, timeout: float) -> bytes:
+        calls.append(url)
+        raise HTTPError(url, 503, "slow down", {}, None)  # type: ignore[arg-type]
+
+    try:
+        search(
+            "texas flood", _fetch=down, limiter=RateLimiter(clock=lambda: 0, sleep=sleeps.append)
+        )
+        raise AssertionError("MBUnavailable not raised")
+    except MBUnavailable:
+        pass
+    assert len(calls) == 3

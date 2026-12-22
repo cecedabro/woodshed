@@ -2,7 +2,8 @@
 
 - link_items: songs in Woodshed get the id of their track in Navidrome (title + artist match).
 - add_track: a Navidrome track becomes a Woodshed song (or opens the one already linked).
-- start_sync: link_items every MUSIC_SYNC_MINUTES in a background thread.
+- import_new_albums: albums new in Navidrome become Woodshed songs (other takes skipped).
+- start_sync: link_items (+ import_new_albums) every MUSIC_SYNC_MINUTES in a background thread.
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from collections.abc import Callable
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Item
-from app.music import MusicUnavailable, Navidrome, Track
+from app.models import Item, Setting
+from app.music import MusicUnavailable, Navidrome, Track, clean_title, is_alternate, norm
 
 log = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def add_track(db: Session, track: Track) -> Item:
         return existing
     item = Item(
         kind="song",
-        title=track.title[:200] or "Untitled",
+        title=clean_title(track.title)[:200] or "Untitled",
         artist=track.artist or None,
         year=track.year,
         navidrome_id=track.id,
@@ -69,10 +70,71 @@ def add_track(db: Session, track: Track) -> Item:
     return item
 
 
+IMPORTED_UNTIL = "music_imported_until"  # Setting key: newest album "created" imported
+
+
+def import_tracks(db: Session, tracks: list[Track]) -> int:
+    """Make library tracks Woodshed songs. Returns how many songs were added.
+
+    Rough mixes, demos, live and other takes are skipped; a song Woodshed already has
+    (same title and artist) gets linked instead of added twice.
+    """
+    songs = list(db.scalars(select(Item).where(Item.kind == "song")))
+    have = {(norm(i.title), norm(i.artist)): i for i in songs}
+    linked = {i.navidrome_id for i in songs if i.navidrome_id}
+    added = 0
+    for track in tracks:
+        if not track.id or track.id in linked or is_alternate(track.title):
+            continue
+        key = (norm(track.title), norm(track.artist))
+        existing = have.get(key)
+        if existing is not None:
+            if not existing.navidrome_id:
+                existing.navidrome_id = track.id
+                existing.year = existing.year or track.year
+                linked.add(track.id)
+            continue
+        have[key] = add_track(db, track)
+        linked.add(track.id)
+        added += 1
+    db.commit()
+    return added
+
+
+def import_new_albums(db: Session, navidrome: Navidrome, page: int = 50) -> int:
+    """Import the tracks of albums added to Navidrome since the last import.
+
+    The first run imports the whole library. Songs deleted in Woodshed stay deleted:
+    only albums newer than the last one imported are looked at.
+    """
+    setting = db.get(Setting, IMPORTED_UNTIL)
+    since = (setting.value if setting else None) or ""
+    newest, added, offset = since, 0, 0
+    while True:
+        albums = navidrome.newest_albums(size=page, offset=offset)
+        fresh = [a for a in albums if str(a.get("created") or "") > since]
+        for album in fresh:
+            added += import_tracks(db, navidrome.album_tracks(str(album.get("id"))))
+            newest = max(newest, str(album.get("created") or ""))
+        if len(fresh) < len(albums) or len(albums) < page:
+            break
+        offset += page
+    if newest != since:
+        if setting is None:
+            db.add(Setting(key=IMPORTED_UNTIL, value=newest))
+        else:
+            setting.value = newest
+        db.commit()
+    return added
+
+
 def start_sync(
-    sessionmaker: Callable[[], Session], navidrome: Navidrome, minutes: int
+    sessionmaker: Callable[[], Session],
+    navidrome: Navidrome,
+    minutes: int,
+    import_albums: bool = True,
 ) -> threading.Event:
-    """Run link_items now and then every *minutes*. Set the returned event to stop."""
+    """Link (and import new albums) now and then every *minutes*. Set the event to stop."""
     stop = threading.Event()
 
     def loop() -> None:
@@ -80,8 +142,9 @@ def start_sync(
             try:
                 with sessionmaker() as db:
                     n = link_items(db, navidrome)
-                if n:
-                    log.info("music sync: linked %d item(s)", n)
+                    added = import_new_albums(db, navidrome) if import_albums else 0
+                if n or added:
+                    log.info("music sync: linked %d, added %d song(s)", n, added)
             except MusicUnavailable as exc:
                 log.warning("music sync: %s", exc)
             except Exception:  # keep the thread alive whatever happens

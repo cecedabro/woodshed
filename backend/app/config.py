@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     LIDARR_ROOT_FOLDER: str = ""  # "" = Lidarr's first root folder
     LIDARR_QUALITY_PROFILE_ID: int = 0  # 0 = Lidarr's first profile
     LIDARR_METADATA_PROFILE_ID: int = 0
+    MUSIC_IMPORT: bool = True  # sync also adds songs from albums new in the library
     MUSIC_SYNC_MINUTES: int = 15  # how often items are linked to library tracks; 0 = never
 
 

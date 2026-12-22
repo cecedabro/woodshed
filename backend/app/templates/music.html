@@ -12,8 +12,24 @@
 <div class="stack-lg">
   {% if synced is not none %}
     {% if synced < 0 %}{{ ui.alert("The music library didn't answer.", kind="error") }}
-    {% elif synced == 0 %}{{ ui.alert("Everything that can be linked already is.") }}
-    {% else %}{{ ui.alert("Linked " ~ synced ~ " song" ~ ("" if synced == 1 else "s") ~ " to the music library.", kind="success") }}{% endif %}
+    {% elif synced == 0 and not added %}{{ ui.alert("Everything is up to date.") }}
+    {% else %}{{ ui.alert("Linked " ~ synced ~ " song" ~ ("" if synced == 1 else "s") ~ ", added " ~ added ~ " new song" ~ ("" if added == 1 else "s") ~ " from the music library.", kind="success") }}{% endif %}
+  {% endif %}
+
+  {% if lidarr %}
+  {% call ui.section("Get a song", footer="Woodshed adds the song. If it isn't in the music library yet, Lidarr gets its album, and the song page shows the download.", id="get") %}
+    <form method="post" action="/music/get" class="form stack">
+      {% if get_error %}
+        {{ ui.alert(get_error, kind="error") }}
+        {% if get_item %}<p class="small"><a href="/items/{{ get_item }}">The song is in Woodshed</a>; you can try again from its page.</p>{% endif %}
+      {% endif %}
+      <div class="group">
+        {{ ui.field("title", "Song", get_title, required=True, placeholder="Song title") }}
+        {{ ui.field("artist", "Artist", get_artist, placeholder="Artist") }}
+      </div>
+      {{ ui.button("Get this song", kind="primary", type="submit", block=True, icon_name="plus") }}
+    </form>
+  {% endcall %}
   {% endif %}
 
   {% if lidarr %}
@@ -24,7 +40,7 @@
   {% endcall %}
   {% endif %}
 
-  {% call ui.section("Search the music library", footer="Add a track to practise it in Woodshed. To get a song that isn't here, add it to Woodshed with a MusicBrainz match and request it from its page.") %}
+  {% call ui.section("Search the music library", footer="Add a track to practise it in Woodshed. For a song that isn't here, use Get a song.") %}
     <div class="stack">
       <form method="get" action="/music" role="search"
             hx-get="/music" hx-trigger="submit" hx-target="#music-results" hx-push-url="true">
@@ -36,9 +52,9 @@
     </div>
   {% endcall %}
 
-  {% call ui.section("Sync", footer="Woodshed also does this by itself every few minutes.") %}
+  {% call ui.section("Sync", footer="Links your songs to library tracks and adds songs from new albums. Woodshed also does this by itself every few minutes.") %}
     <form method="post" action="/music/sync">
-      {{ ui.button("Link my songs to the music library now", type="submit", block=True, icon_name="music") }}
+      {{ ui.button("Sync with the music library now", type="submit", block=True, icon_name="music") }}
     </form>
   {% endcall %}
 </div>

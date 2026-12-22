@@ -275,18 +275,29 @@ client fetch, Navidrome serves. Credentials stay on the server; the browser only
 19.1 **Linking.** A song is linked to its Navidrome track when the normalised titles are equal and
 the artists overlap (brackets such as "(Remastered)" and " - Live" suffixes ignored). Linking runs
 in the background every `MUSIC_SYNC_MINUTES` (default 15), when an item page is opened, and from
-"Link my songs to the music library now" on `/music`. Linking fills an empty year.
+"Sync with the music library now" on `/music`. Linking fills an empty year.
+The same sync imports albums added to Navidrome since the last import (`MUSIC_IMPORT`, default on;
+the first run imports the whole library): each track becomes a song unless Woodshed already has
+it (then it gets linked) or it is another take (rough mix, demo, alternate, live, instrumental,
+backing track, …). Titles lose "(Remaster)" tags. Songs deleted in Woodshed stay deleted.
 
 19.2 **`/music`.** Live search of the music library (like the Library search, §3.2); tracks not
 in Woodshed have Add (creates a linked song, or opens the one that exists), tracks that are show
 "In Woodshed". A Downloading list shows Lidarr's queue (album, artist, percent, time left),
-refreshed every 5 s. Library has a Music link to it when Navidrome is configured.
+refreshed every 5 s; a download Lidarr couldn't import shows "Needs a look in Lidarr" with
+Lidarr's reason. Library has a Music link to it when Navidrome is configured.
+"Get a song" (with Lidarr) takes a title and artist: it opens the song Woodshed already has or
+adds it, links it when the library has it, and otherwise requests its album (§19.3), then opens
+the song. When that fails the form comes back with the error and the typed values; the song stays.
 
 19.3 **Item page.** Songs get a "Music library" section: linked → "In your music library" and
 Practise by ear (`/items/{id}/ear`, the §17 player on the track, streamed through
 `/items/{id}/music/stream` with Range passed through). Not linked → the album's state from Lidarr
 (not requested / requested / downloading N % with time left / importing / in the library) and,
 when not requested, "Get this album in the music library", which adds the song's release group
-to Lidarr (the artist, if new, with no other albums monitored) and starts a search. Without a
-release group the best MusicBrainz match supplies one. The section refreshes itself every 5 s
+to Lidarr (the artist, if new, with no other albums monitored) and starts a search. The album is
+the artist's earliest studio album with the song (MusicBrainz: the best match's artist, studio
+albums oldest first, at most 12 track lists read, 503s retried twice); the item's own release group
+is only the fallback, because it is often the single. A download Lidarr couldn't import shows its
+reason and where to fix it in Lidarr. The section refreshes itself every 5 s
 while downloading and every 30 s while waiting.

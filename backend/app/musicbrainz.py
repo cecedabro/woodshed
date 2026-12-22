@@ -245,7 +245,7 @@ def search(
         timeout = 5.0
 
     url = f"https://musicbrainz.org/ws/2/recording?fmt=json&limit=25&query={quote_plus(query)}"
-    return parse_recordings(_get_json(url, user_agent, timeout, limiter, _fetch))
+    return parse_recordings(_get_json(url, user_agent, timeout, limiter, _fetch, retries=2))
 
 
 def _get_json(

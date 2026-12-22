@@ -15,6 +15,8 @@ from app.music import (
     Navidrome,
     Track,
     _timeleft,
+    clean_title,
+    is_alternate,
     is_match,
     make_music,
     norm,
@@ -354,3 +356,86 @@ def test_make_music_on_with_settings() -> None:
         )
     )
     assert music.navidrome is not None and music.lidarr is not None
+
+
+# ---------------------------------------------------------------------------
+# Other takes and titles
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("title", "alternate"),
+    [
+        ("Black Dog (Basic Track With Guitar Overdubs)", True),
+        ("Desire (The Wanton Song) (Rough Mix)", True),
+        ("10 Ribs & All / Carrot Pod Pod (Pod) [Reference Mix]", True),
+        ("Bathroom Sound (Track – No Vocal)", True),
+        ("Celebration Day - Live", True),
+        ("Black Dog (Remaster)", False),
+        ("Living Loving Maid (She's Just A Woman)", False),
+        ("Get Lucky (Daft Punk Remix)", False),
+        ("Hey, Hey, What Can I Do", False),
+    ],
+)
+def test_is_alternate(title: str, alternate: bool) -> None:
+    assert is_alternate(title) is alternate
+
+
+@pytest.mark.parametrize(
+    ("title", "clean"),
+    [
+        ("Black Dog (Remaster)", "Black Dog"),
+        ("Kashmir - 2012 Remaster", "Kashmir"),
+        ("Presence [Remastered 2015]", "Presence"),
+        ("Living Loving Maid (She's Just A Woman)", "Living Loving Maid (She's Just A Woman)"),
+        ("(Remaster)", "(Remaster)"),
+    ],
+)
+def test_clean_title(title: str, clean: str) -> None:
+    assert clean_title(title) == clean
+
+
+def test_navidrome_newest_albums_and_album_tracks() -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/getAlbumList2"):
+            assert req.url.params["type"] == "newest"
+            return _subsonic({"albumList2": {"album": [{"id": "al1", "created": "2026-12-01"}]}})
+        assert req.url.params["id"] == "al1"
+        return _subsonic({"album": {"song": SONGS}})
+
+    nd = Navidrome("http://nd", "u", "p", _client(handler))
+    assert nd.newest_albums() == [{"id": "al1", "created": "2026-12-01"}]
+    assert [t.id for t in nd.album_tracks("al1")] == [s["id"] for s in SONGS]
+
+
+# ---------------------------------------------------------------------------
+# A download Lidarr couldn't import
+# ---------------------------------------------------------------------------
+
+
+def test_failed_import_is_a_problem_with_its_reason() -> None:
+    fake = FakeLidarr()
+    fake.queue = [
+        {
+            "size": 100,
+            "sizeleft": 0,
+            "status": "completed",
+            "trackedDownloadStatus": "warning",
+            "trackedDownloadState": "importFailed",
+            "statusMessages": [
+                {"title": "One or more tracks expected in this release were not imported"},
+                {"title": "01 - Immigrant Song.flac", "messages": ["Has unmatched tracks"]},
+            ],
+            "album": {"title": "Led Zeppelin III", "foreignAlbumId": RG},
+            "artist": {"artistName": "Led Zeppelin"},
+        }
+    ]
+    [entry] = _lidarr(fake).queue()
+    assert entry.status == "problem"
+    assert entry.message.startswith("One or more tracks expected")
+    state = _lidarr(fake).state(RG)
+    assert state.state == "problem" and "couldn't add it" in state.label
+
+    fake.queue[0]["statusMessages"] = [{"title": "01 - x.flac"}]
+    fake.queue[0]["errorMessage"] = ""
+    assert _lidarr(fake).queue()[0].message == "Lidarr couldn't add the download."
