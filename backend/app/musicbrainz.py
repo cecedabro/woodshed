@@ -22,9 +22,7 @@ class Candidate:
     release_group_id: str | None
     score: int
     date: str  # first-release-date or ""
-    # The earliest studio album the recording is on (type Album, no secondary types such as
-    # Compilation or Live); None when it is only on singles, EPs or compilations.
-    album_release_group_id: str | None = None
+    artist_id: str | None = None  # MusicBrainz id of the first credited artist
 
 
 class MBUnavailable(Exception):
@@ -41,19 +39,6 @@ def build_query(title: str, artist: str | None) -> str:
         artist = artist.replace("\\", "\\\\").replace('"', '\\"')
         return f'recording:"{title}" AND artist:"{artist}"'
     return f'recording:"{title}"'
-
-
-def album_release_group(releases: list[dict[str, Any]]) -> str | None:
-    """The release group of the earliest studio album among *releases*, or None."""
-    best: tuple[str, str] | None = None
-    for rel in releases:
-        rg = (rel or {}).get("release-group") or {}
-        if rg.get("primary-type") != "Album" or rg.get("secondary-types") or not rg.get("id"):
-            continue
-        date = (rel or {}).get("date") or "9999"
-        if best is None or date < best[0]:
-            best = (date, rg["id"])
-    return best[1] if best else None
 
 
 def parse_recordings(data: dict[str, Any]) -> list[Candidate]:
@@ -101,7 +86,9 @@ def parse_recordings(data: dict[str, Any]) -> list[Candidate]:
                 release_group_id=rgid or None,
                 score=score,
                 date=frd,
-                album_release_group_id=album_release_group(releases),
+                artist_id=(artist_credit[0].get("artist") or {}).get("id")
+                if artist_credit
+                else None,
             )
         )
 
@@ -258,10 +245,31 @@ def search(
         timeout = 5.0
 
     url = f"https://musicbrainz.org/ws/2/recording?fmt=json&limit=25&query={quote_plus(query)}"
+    return parse_recordings(_get_json(url, user_agent, timeout, limiter, _fetch))
 
-    limiter.wait()
 
-    raw = fetch_url(url, user_agent, timeout, _real_fetch=_fetch)
+def _get_json(
+    url: str,
+    user_agent: str,
+    timeout: float,
+    limiter: RateLimiter,
+    _fetch: Callable[[str, str, float], bytes] | None,
+    retries: int = 0,
+) -> dict[str, Any]:
+    """One rate-limited MusicBrainz call; raises MBUnavailable on any failure.
+
+    *retries* > 0 tries again after 2 s, 4 s, … when MusicBrainz answers 503 (its
+    "slow down" answer).
+    """
+    for attempt in range(retries + 1):
+        limiter.wait()
+        try:
+            raw = fetch_url(url, user_agent, timeout, _real_fetch=_fetch)
+            break
+        except MBUnavailable as exc:
+            if attempt == retries or "503" not in str(exc):
+                raise
+            limiter._sleep(2.0 * (attempt + 1))
     body = raw.decode()
 
     # Detect rate-limit response from MusicBrainz
@@ -272,5 +280,63 @@ def search(
         data = json.loads(body)
     except (json.JSONDecodeError, ValueError) as exc:
         raise MBUnavailable("Invalid JSON from MusicBrainz") from exc
+    if not isinstance(data, dict):
+        raise MBUnavailable("Invalid JSON from MusicBrainz")
+    return data
 
-    return parse_recordings(data)
+
+def album_with_track(
+    title: str,
+    artist_id: str,
+    *,
+    settings: Any | None = None,
+    limiter: RateLimiter | None = None,
+    _fetch: Callable[[str, str, float], bytes] | None = None,
+    max_albums: int = 12,
+) -> str | None:
+    """The release group of the artist's earliest studio album that has a track *title*.
+
+    Search results can't tell this: MusicBrainz keeps the single's and the album's version
+    of a song as separate recordings, and lists only a few releases per recording. So walk
+    the artist's studio albums (type Album, no secondary types) in release order and read
+    one official release's track list each, at most *max_albums* of them.
+    """
+    from app.music import norm  # local: app.music is the heavier module
+
+    user_agent = getattr(settings, "MB_USER_AGENT", None) or (
+        "woodshed/1.0 (https://guitar.home.cedricschippers.dev)"
+    )
+    timeout = float(getattr(settings, "MB_TIMEOUT", 5))
+    limiter = limiter or _get_default_limiter()
+    base = "https://musicbrainz.org/ws/2"
+    groups = _get_json(
+        f"{base}/release-group?fmt=json&limit=100&type=album&artist={quote_plus(artist_id)}",
+        user_agent,
+        timeout,
+        limiter,
+        _fetch,
+        retries=2,
+    ).get("release-groups")
+    studio = [
+        g
+        for g in (groups if isinstance(groups, list) else [])
+        if isinstance(g, dict) and g.get("id") and not g.get("secondary-types")
+    ]
+    studio.sort(key=lambda g: g.get("first-release-date") or "9999")
+    want = norm(title)
+    for group in studio[:max_albums]:
+        data = _get_json(
+            f"{base}/release?fmt=json&limit=1&status=official&inc=recordings"
+            f"&release-group={quote_plus(group['id'])}",
+            user_agent,
+            timeout,
+            limiter,
+            _fetch,
+            retries=2,
+        )
+        for release in (data.get("releases") or [])[:1]:
+            for medium in release.get("media") or []:
+                for track in medium.get("tracks") or []:
+                    if norm(track.get("title") or "") == want:
+                        return str(group["id"])
+    return None

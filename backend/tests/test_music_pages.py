@@ -1,7 +1,7 @@
 """Music library pages (SPEC 19), with fake Navidrome / Lidarr clients on app.state.music."""
 
 from collections.abc import Iterator
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 import httpx
 import pytest
@@ -242,10 +242,10 @@ def test_request_without_release_group_asks_musicbrainz(
     assert "Couldn" in body and lidarr.requested == ["rg-pg"]
 
 
-def test_request_prefers_the_studio_album_over_a_single(
+def test_request_asks_for_the_studio_album_not_the_single(
     client: TestClient, lidarr: FakeLidarr, db: Session
 ) -> None:
-    # MusicBrainz lists the single first; the album it is also on wins.
+    # MusicBrainz lists the single first; the artist's album with the song wins.
     single = Candidate(
         "mb-2",
         "Good Times Bad Times",
@@ -254,13 +254,26 @@ def test_request_prefers_the_studio_album_over_a_single(
         "2:46",
         "rg-single",
         100,
-        "1969-01-12",
-        album_release_group_id="rg-debut",
+        "1969",
+        artist_id="lz",
     )
     item = _song(db, "Good Times Bad Times")
-    with patch("app.routes.music.search", return_value=[single]):
+    with (
+        patch("app.routes.music.search", return_value=[single]),
+        patch("app.routes.music.album_with_track", return_value="rg-debut") as albums,
+    ):
         client.post(f"/items/{item.id}/music/request")
     assert lidarr.requested == ["rg-debut"]
+    albums.assert_called_once_with("Good Times Bad Times", "lz", settings=ANY)
+
+    # No studio album has it (only singles or compilations): the first release's group.
+    other = _song(db, "B-side")
+    with (
+        patch("app.routes.music.search", return_value=[single]),
+        patch("app.routes.music.album_with_track", return_value=None),
+    ):
+        client.post(f"/items/{other.id}/music/request")
+    assert lidarr.requested == ["rg-debut", "rg-single"]
 
 
 # ---------------------------------------------------------------------------
