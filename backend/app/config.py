@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 DEV_APP_PASSWORD = "dev-password"
@@ -10,9 +11,12 @@ DEV_SESSION_SECRET = "dev-session-secret-change-me"
 
 class Settings(BaseSettings):
     APP_ENV: str = "development"
-    DATABASE_URL: str = "postgresql+psycopg://woodshed:woodshed@localhost:5432/woodshed"
-    APP_PASSWORD: str = DEV_APP_PASSWORD
-    SESSION_SECRET: str = DEV_SESSION_SECRET
+    # Secrets get repr=False so an error or log line that prints Settings doesn't show them.
+    DATABASE_URL: str = Field(
+        default="postgresql+psycopg://woodshed:woodshed@localhost:5432/woodshed", repr=False
+    )
+    APP_PASSWORD: str = Field(default=DEV_APP_PASSWORD, repr=False)
+    SESSION_SECRET: str = Field(default=DEV_SESSION_SECRET, repr=False)
     MEDIA_DIR: Path = Path(".media")
     LOG_LEVEL: str = "INFO"
     MAX_ATTACHMENT_BYTES: int = 100 * 1024 * 1024  # 100 MB
@@ -21,9 +25,9 @@ class Settings(BaseSettings):
     # The music stack (optional; empty = the features stay hidden). SPEC 19.
     NAVIDROME_URL: str = ""
     NAVIDROME_USER: str = ""
-    NAVIDROME_PASSWORD: str = ""
+    NAVIDROME_PASSWORD: str = Field(default="", repr=False)
     LIDARR_URL: str = ""
-    LIDARR_API_KEY: str = ""
+    LIDARR_API_KEY: str = Field(default="", repr=False)
     LIDARR_ROOT_FOLDER: str = ""  # "" = Lidarr's first root folder
     LIDARR_QUALITY_PROFILE_ID: int = 0  # 0 = Lidarr's first profile
     LIDARR_METADATA_PROFILE_ID: int = 0

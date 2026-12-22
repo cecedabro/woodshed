@@ -22,6 +22,9 @@ class Candidate:
     release_group_id: str | None
     score: int
     date: str  # first-release-date or ""
+    # The earliest studio album the recording is on (type Album, no secondary types such as
+    # Compilation or Live); None when it is only on singles, EPs or compilations.
+    album_release_group_id: str | None = None
 
 
 class MBUnavailable(Exception):
@@ -38,6 +41,19 @@ def build_query(title: str, artist: str | None) -> str:
         artist = artist.replace("\\", "\\\\").replace('"', '\\"')
         return f'recording:"{title}" AND artist:"{artist}"'
     return f'recording:"{title}"'
+
+
+def album_release_group(releases: list[dict[str, Any]]) -> str | None:
+    """The release group of the earliest studio album among *releases*, or None."""
+    best: tuple[str, str] | None = None
+    for rel in releases:
+        rg = (rel or {}).get("release-group") or {}
+        if rg.get("primary-type") != "Album" or rg.get("secondary-types") or not rg.get("id"):
+            continue
+        date = (rel or {}).get("date") or "9999"
+        if best is None or date < best[0]:
+            best = (date, rg["id"])
+    return best[1] if best else None
 
 
 def parse_recordings(data: dict[str, Any]) -> list[Candidate]:
@@ -85,6 +101,7 @@ def parse_recordings(data: dict[str, Any]) -> list[Candidate]:
                 release_group_id=rgid or None,
                 score=score,
                 date=frd,
+                album_release_group_id=album_release_group(releases),
             )
         )
 

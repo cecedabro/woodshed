@@ -144,3 +144,51 @@ def test_candidate_is_frozen() -> None:
         pass
     else:
         raise AssertionError("Candidate should be immutable")
+
+
+# ---------------------------------------------------------------------------
+# Studio album pick (for Lidarr requests)
+# ---------------------------------------------------------------------------
+
+
+def _rel(rgid: str, date: str, primary: str = "Album", secondary: list[str] | None = None) -> dict:
+    return {
+        "date": date,
+        "release-group": {"id": rgid, "primary-type": primary, "secondary-types": secondary or []},
+    }
+
+
+def test_album_release_group_skips_singles_compilations_and_live() -> None:
+    from app.musicbrainz import album_release_group
+
+    releases = [
+        _rel("rg-single", "1969-03-10", primary="Single"),
+        _rel("rg-best-of", "1990-10-15", secondary=["Compilation"]),
+        _rel("rg-live", "1976-10-20", secondary=["Live"]),
+        _rel("rg-remaster", "2014-06-02"),
+        _rel("rg-debut", "1969-01-12"),
+    ]
+    assert album_release_group(releases) == "rg-debut"
+    assert album_release_group([_rel("rg-single", "1969", primary="Single")]) is None
+    assert album_release_group([]) is None
+
+
+def test_parse_sets_album_release_group() -> None:
+    data = {
+        "recordings": [
+            {
+                "id": "r1",
+                "title": "Good Times Bad Times",
+                "artist-credit": [{"name": "Led Zeppelin"}],
+                "first-release-date": "1969-01-12",
+                "score": 100,
+                "releases": [
+                    _rel("rg-single", "1969-03-10", primary="Single"),
+                    _rel("rg-debut", "1969-01-12"),
+                ],
+            }
+        ]
+    }
+    (c,) = parse_recordings(data)
+    assert c.release_group_id == "rg-single"  # unchanged: the first release's group
+    assert c.album_release_group_id == "rg-debut"

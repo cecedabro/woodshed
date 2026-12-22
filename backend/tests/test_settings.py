@@ -375,3 +375,18 @@ def test_tuner_page_uses_saved_tuner_a4(client: TestClient, db: Session) -> None
 def _login(client: TestClient) -> None:
     """Log in via the login page and set the session cookie."""
     client.post("/login", data={"password": "dev-password"}, follow_redirects=False)
+
+
+def test_secrets_stay_out_of_repr() -> None:
+    from app.config import Settings
+
+    s = Settings(
+        APP_PASSWORD="pw-123",
+        SESSION_SECRET="sess-456",
+        DATABASE_URL="postgresql://u:dbpw-789@h/db",
+        NAVIDROME_PASSWORD="nd-000",
+        LIDARR_API_KEY="key-111",
+    )
+    text = repr(s) + str(s)
+    for secret in ("pw-123", "sess-456", "dbpw-789", "nd-000", "key-111"):
+        assert secret not in text

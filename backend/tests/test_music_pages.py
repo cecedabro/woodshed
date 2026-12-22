@@ -242,6 +242,27 @@ def test_request_without_release_group_asks_musicbrainz(
     assert "Couldn" in body and lidarr.requested == ["rg-pg"]
 
 
+def test_request_prefers_the_studio_album_over_a_single(
+    client: TestClient, lidarr: FakeLidarr, db: Session
+) -> None:
+    # MusicBrainz lists the single first; the album it is also on wins.
+    single = Candidate(
+        "mb-2",
+        "Good Times Bad Times",
+        "Led Zeppelin",
+        1969,
+        "2:46",
+        "rg-single",
+        100,
+        "1969-01-12",
+        album_release_group_id="rg-debut",
+    )
+    item = _song(db, "Good Times Bad Times")
+    with patch("app.routes.music.search", return_value=[single]):
+        client.post(f"/items/{item.id}/music/request")
+    assert lidarr.requested == ["rg-debut"]
+
+
 # ---------------------------------------------------------------------------
 # Streaming and the ear page
 # ---------------------------------------------------------------------------
