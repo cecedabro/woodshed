@@ -190,8 +190,15 @@ def get_item_music(request: Request, item_id: int) -> HTMLResponse:
 
 
 def _find_release_group(request: Request, item: Item) -> str:
-    """The album of the song's best MusicBrainz match (raises LookupError when none)."""
-    for c in search(build_query(item.title, item.artist), settings=request.app.state.settings):
+    """The album of the song's best MusicBrainz match (raises LookupError when none).
+
+    A studio album wins over the single or compilation MusicBrainz happens to list first.
+    """
+    found = search(build_query(item.title, item.artist), settings=request.app.state.settings)
+    for c in found:
+        if c.album_release_group_id:
+            return c.album_release_group_id
+    for c in found:
         if c.release_group_id:
             return c.release_group_id
     raise LookupError(item.title)
