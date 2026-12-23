@@ -5,6 +5,7 @@
 
 {% block nav_right %}
   {% if music_enabled %}{{ ui.nav_link("Music", "/music", icon_name="music") }}{% endif %}
+  {{ ui.nav_link("Tabs", "/tabs", icon_name="file") }}
   {{ ui.nav_link("Add", "/items/new", icon_name="plus") }}
 {% endblock %}
 

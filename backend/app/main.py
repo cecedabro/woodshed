@@ -2,6 +2,7 @@
 
 import logging
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -27,6 +28,7 @@ from app.routes import (
     routines_router,
     run_router,
     settings_router,
+    tabs_router,
     takes_router,
     tools_router,
     tuner_router,
@@ -34,7 +36,7 @@ from app.routes import (
 from app.security import SecurityMiddleware
 from app.sessions import router as sessions_router
 from app.stats import minutes_per_week, week_start
-from app.templating import env, get_theme
+from app.templating import asset_version, env, get_theme
 
 
 class RevalidatingStaticFiles(StaticFiles):
@@ -44,11 +46,18 @@ class RevalidatingStaticFiles(StaticFiles):
     deploy a phone could keep running old JS/CSS for hours. With no-cache they send the
     ETag back and get a cheap 304 when nothing changed. URL versioning would not cover
     ES-module imports (`import "./runner.js"`), this does.
+
+    A URL made by templating.asset() carries the file's hash (`?v=...`); when it is the current
+    one the answer can never go stale, so the browser keeps it and page switches skip the check.
     """
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         response = await super().get_response(path, scope)
-        response.headers["Cache-Control"] = "no-cache"
+        version = parse_qs(scope.get("query_string", b"").decode("latin-1")).get("v")
+        if version and version[0] == asset_version(path):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
 
@@ -214,6 +223,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_router)
     app.include_router(sessions_router)
     app.include_router(takes_router)
+    app.include_router(tabs_router)
     app.include_router(tools_router)
     app.include_router(music_router)
 

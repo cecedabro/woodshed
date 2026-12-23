@@ -33,7 +33,10 @@ def get_cover(
             return Response(
                 content=content,
                 media_type=media_type,
-                headers={"Content-Disposition": f'inline; filename="{item_id}.{ext}"'},
+                headers={
+                    "Content-Disposition": f'inline; filename="{item_id}.{ext}"',
+                    "Cache-Control": "private, max-age=3600",
+                },
             )
 
     raise HTTPException(status_code=404, detail="Cover file missing on disk")

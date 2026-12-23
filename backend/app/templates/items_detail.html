@@ -4,6 +4,7 @@
 
 {% block title %}{{ item.title }}{% endblock %}
 {% block nav_title %}{{ item.title }}{% endblock %}
+{% block nav_left %}{{ ui.nav_link("Library", "/library", back=True) }}{% endblock %}
 {% block nav_right %}{{ ui.nav_link("Edit", "/items/" ~ item.id ~ "/edit") }}{% endblock %}
 
 {% block content %}
@@ -80,7 +81,7 @@
                   <h3>{{ kind|capitalize }}</h3>
                   {% for att in group %}
                     {% set row_href = "/items/" ~ item.id ~ "/tab/" ~ att.id if kind == "tab" else "/media/attachment/" ~ att.id %}
-                    {{ ui.row(att.label or att.original_name, value=att.size_bytes ~ " bytes",
+                    {{ ui.row(att.label or att.filename, value=att.size_bytes ~ " bytes",
                               href=row_href) }}
                     <form method="post" action="/items/{{ item.id }}/attachments/{{ att.id }}/_delete" class="remove-form" data-confirm="Remove this file? It is deleted for good.">
                       {{ ui.button("Remove", kind="secondary", type="submit", size="small", icon_name="trash", attrs={"aria-label": "Remove file"}) }}
@@ -92,6 +93,9 @@
           {% endfor %}
         {% else %}
           {{ ui.empty("No files uploaded", "Add tabs, PDFs, or backing tracks.", "", "", icon_name="files") }}
+        {% endif %}
+        {% if item.kind == "song" and not item.attachments|selectattr("kind", "in", ["tab", "pdf"])|list %}
+          {{ ui.link_button("Find a tab on Songsterr", find_tab_url(item.title, item.artist), size="small", icon_name="search", attrs={"target": "_blank", "rel": "noopener"}) }}
         {% endif %}
         <form method="post" action="/items/{{ item.id }}/attachments" enctype="multipart/form-data">
           {% call ui.group() %}

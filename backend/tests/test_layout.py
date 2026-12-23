@@ -53,9 +53,9 @@ def test_nav_aria_current(client) -> None:
 def test_htmx_and_design_css_linked(client) -> None:
     """The base template links htmx and the three design-system stylesheets (SPEC 12.2)."""
     text = client.get("/library").text
-    assert '<script src="/static/vendor/htmx.min.js"></script>' in text
+    assert '<script src="/static/vendor/htmx.min.js?v=' in text
     for css in ("tokens.css", "components.css", "pages.css"):
-        assert f'href="/static/css/{css}"' in text
+        assert f'href="/static/css/{css}?v=' in text
 
 
 def test_local_time_winter() -> None:
