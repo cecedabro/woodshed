@@ -1,0 +1,56 @@
+// nav.js: which way a page switch goes. It is a classic script, so it runs in a vm here.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(new URL("../../app/static/js/nav.js", import.meta.url), "utf8");
+
+function load() {
+  const listeners = {};
+  const on = (type, fn) => (listeners[type] = fn);
+  const context = vm.createContext({ document: { addEventListener: on }, addEventListener: on, URL });
+  vm.runInContext(source, context);
+  return { ...context.woodshedNav, listeners };
+}
+
+const link = (pathname, { back, inside, current } = {}) => ({
+  pathname,
+  hasAttribute: (name) => name === "data-back" && Boolean(back),
+  getAttribute: (name) => (name === "aria-current" && current ? "page" : null),
+  closest: (selector) => (selector === inside ? {} : null),
+});
+const at = (pathname) => ({ pathname, origin: "https://w" });
+
+test("rows push, back links go back, tabs and segments switch", () => {
+  const { direction } = load();
+  assert.equal(direction(link("/items/1"), at("/library")), "push");
+  assert.equal(direction(link("/library", { back: true }), at("/items/1")), "back");
+  assert.equal(direction(link("/routines", { inside: ".tabbar" }), at("/library")), "tab");
+  assert.equal(direction(link("/library", { inside: ".segmented" }), at("/library")), "tab");
+});
+
+test("the lit tab goes back to its first page from a deeper one", () => {
+  const { direction } = load();
+  const library = link("/library", { inside: ".tabbar", current: true });
+  assert.equal(direction(library, at("/items/1")), "back");
+});
+
+test("real back only to the page we came from", () => {
+  const { canGoBack } = load();
+  const library = link("/library");
+  assert.equal(canGoBack(library, at("/items/1"), "https://w/library?q=dog"), true);
+  assert.equal(canGoBack(library, at("/items/1"), "https://w/items/1/edit"), false);
+  assert.equal(canGoBack(library, at("/items/1"), "https://other/library"), false);
+  assert.equal(canGoBack(library, at("/items/1"), ""), false);
+  assert.equal(canGoBack(link("/"), at("/run/3"), "https://w/"), false);
+});
+
+test("after a change the previous page is loaded again", () => {
+  const { canGoBack, listeners } = load();
+  const library = link("/library");
+  listeners["htmx:afterRequest"]({ detail: { requestConfig: { verb: "get" } } });
+  assert.equal(canGoBack(library, at("/items/1"), "https://w/library"), true);
+  listeners["htmx:afterRequest"]({ detail: { requestConfig: { verb: "post" } } });
+  assert.equal(canGoBack(library, at("/items/1"), "https://w/library"), false);
+});

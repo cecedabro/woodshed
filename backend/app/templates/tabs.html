@@ -1,0 +1,44 @@
+{% import "_ui.html" as ui %}
+{% extends "base.html" %}
+
+{% block title %}Tabs{% endblock %}
+{% block nav_left %}{{ ui.nav_link("Library", "/library", back=True) }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  {% if results is not none %}
+    {% call ui.section("Imported") %}
+      {% if results %}
+        {% call ui.group() %}
+          {% for r in results %}
+            {{ ui.row(r.filename, sub=r.text, href=("/items/" ~ r.item_id) if r.item_id else None) }}
+          {% endfor %}
+        {% endcall %}
+      {% else %}
+        {{ ui.alert("Choose one or more files first.", kind="error") }}
+      {% endif %}
+    {% endcall %}
+  {% endif %}
+
+  {% call ui.section("Add tab files", footer="Choose as many as you like: Guitar Pro, MusicXML or PDF. Woodshed reads the title and artist from the file or its name and puts each one with the right song.") %}
+    <form method="post" action="/tabs/import" enctype="multipart/form-data" class="form stack">
+      {% call ui.group() %}
+        {{ ui.field("files", "Files", type="file", required=True, attrs={"multiple": True}) }}
+      {% endcall %}
+      {{ ui.button("Add to my songs", kind="primary", type="submit", block=True, icon_name="plus") }}
+    </form>
+  {% endcall %}
+
+  {% if missing %}
+    {% call ui.section("Songs without a tab (" ~ missing|length ~ " of " ~ total ~ ")", footer="Opens a search on Songsterr.") %}
+      {% call ui.group() %}
+        {% for song in missing %}
+          {{ ui.row(song.title, sub=song.artist, value="Find", href=find_tab_url(song.title, song.artist), attrs={"target": "_blank", "rel": "noopener"}) }}
+        {% endfor %}
+      {% endcall %}
+    {% endcall %}
+  {% elif total %}
+    {{ ui.alert("Every song has a tab.", kind="success") }}
+  {% endif %}
+</div>
+{% endblock %}

@@ -178,6 +178,13 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
        `tests/test_ui_rules.py` enforces this.
 - 12.3 Themes `amp` (default), `flat` (no gloss) and `daylight` (light). Chosen in Settings
        (setting `theme`), applied on every page as `<html data-theme="…">` (none for `amp`).
+- 12.5 Page switches feel like an app: on a phone a page opened from a list slides in from the
+       right and "back" slides it out, while the bars stay put; switching tabs or segments is a
+       quick fade. It uses the browser's cross-document view transitions (`static/js/nav.js`
+       only picks the direction), so every page still loads normally and browsers without them
+       just switch. A back link to the page you came from is a real "back" (instant, scroll kept).
+       A tapped row lights up amber and fades after coming back; bar buttons glow, buttons
+       darken. No motion with `prefers-reduced-motion`.
 - 12.4 `/styleguide` (logged in) shows every component in the current theme.
 
 ## 13. Tuner
@@ -212,7 +219,7 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
        stores it as `MEDIA_DIR/covers/<item_id>.<ext>` and serves it at
        `/media/cover/<item_id>`. Library rows and the item page show it; without a cover they
        show nothing extra.
-- 14.5 Only song metadata and cover art are fetched: never tabs, audio or lyrics.
+- 14.5 Only song metadata and cover art are fetched: never tabs, audio or lyrics (tabs: SPEC 20).
 
 ## 15. Tools, scales and the fretboard
 - 15.1 The Tools tab holds five pages: `/tuner`, `/metronome`, `/scales`, `/jam`, `/listen`.
@@ -301,3 +308,14 @@ albums oldest first, at most 12 track lists read, 503s retried twice); the item'
 is only the fallback, because it is often the single. A download Lidarr couldn't import shows its
 reason and where to fix it in Lidarr. The section refreshes itself every 5 s
 while downloading and every 30 s while waiting.
+
+## 20. Tabs for many songs at once
+- 20.1 `/tabs` (from the Library bar) takes any number of tab and PDF files (3.5) and attaches
+       each to its song. The title and artist inside a Guitar Pro file (`.gp`, `.gp3`–`.gp5`)
+       come first, then the file name ("Artist - Title", "Title - Artist", "Title", with or
+       without a track number or "ver 2"). Titles compare like 19's library matching. When
+       nothing fits, or songs by two artists do, the file is not attached.
+- 20.2 The page then says per file what happened. The same file (name and size) is not added twice.
+- 20.3 It lists the songs without a tab or PDF, each with a link that opens a Songsterr search in
+       a new tab; the song page has the same link. Woodshed itself never fetches from tab sites:
+       their tabs are licensed and Songsterr refuses automated access.

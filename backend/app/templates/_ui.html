@@ -46,7 +46,7 @@
 
 {#- ---------------------------------------------------------------- nav bar actions -#}
 {% macro nav_link(label, href, icon_name=None, back=False) -%}
-<a class="navbar-action" href="{{ href }}"{% if icon_name and not back %} aria-label="{{ label }}"{% endif %}>
+<a class="navbar-action" href="{{ href }}"{% if back %} data-back{% endif %}{% if icon_name and not back %} aria-label="{{ label }}"{% endif %}>
   {%- if back %}{{ icon("back") }}<span>{{ label }}</span>
   {%- elif icon_name %}{{ icon(icon_name) }}
   {%- else %}{{ label }}{% endif -%}

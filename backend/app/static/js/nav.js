@@ -1,0 +1,114 @@
+// Page switches that feel like an app (SPEC 12.5). A classic script in <head>, so the
+// `pagereveal` listener exists before the first frame of the new page is drawn.
+//
+// The browser animates the switch itself (cross-document view transitions); this file only
+// says which way: push (slide in), back (slide out) or tab (quick fade). A page reached any
+// other way (swipe back, reload, a redirect) switches without our animation.
+(function () {
+  const KEY = "woodshed-nav";
+  const MAX_AGE = 10000; // ms; an older direction belongs to a page switch that never happened
+
+  let changed = false; // this page changed something, so the previous page may be out of date
+
+  function direction(link, here) {
+    if (link.hasAttribute("data-back")) return "back";
+    if (link.closest(".tabbar")) {
+      // The lit tab, tapped from a page deeper in it, goes back to the tab's first page.
+      const current = link.getAttribute("aria-current") === "page";
+      return current && link.pathname !== here.pathname ? "back" : "tab";
+    }
+    if (link.closest(".segmented")) return "tab";
+    return "push";
+  }
+
+  // Real "back" is instant and keeps the scroll position, but only right when the page the
+  // link names is the one we came from. The runner's result changes Home, so it reloads.
+  function canGoBack(link, here, referrer) {
+    if (changed || here.pathname.startsWith("/run") || !referrer) return false;
+    const from = new URL(referrer);
+    return from.origin === here.origin && from.pathname === link.pathname;
+  }
+
+  function remember(dir) {
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({ dir, at: Date.now() }));
+    } catch {
+      // Private mode without storage: the page just switches without an animation.
+    }
+  }
+
+  function recall() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEY));
+      sessionStorage.removeItem(KEY);
+      return saved && Date.now() - saved.at < MAX_AGE ? saved.dir : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function onClick(event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+    if (link.origin !== location.origin) return;
+    const samePage = link.pathname === location.pathname && link.search === location.search;
+    if (samePage && link.hash) return;
+    if (samePage && link.closest(".tabbar")) {
+      event.preventDefault();
+      scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const dir = direction(link, location);
+    remember(dir);
+    if (dir === "push") link.classList.add("is-pressed");
+    if (dir === "back" && canGoBack(link, location, document.referrer)) {
+      event.preventDefault();
+      history.back();
+    }
+  }
+
+  function onReveal(event) {
+    const dir = recall();
+    const transition = event.viewTransition;
+    if (!transition) return;
+    transition.ready.catch(() => {}); // rejected when skipped
+    if (!dir) {
+      transition.skipTransition();
+      return;
+    }
+    const root = document.documentElement;
+    root.dataset.nav = dir;
+    const done = () => delete root.dataset.nav;
+    transition.finished.then(done, done);
+  }
+
+  // Back from the browser's memory: the row that was tapped is still lit; let it fade out.
+  function onShow(event) {
+    if (!event.persisted) return;
+    for (const el of document.querySelectorAll(".is-pressed")) {
+      el.classList.remove("is-pressed");
+      el.classList.add("was-pressed");
+      el.addEventListener("animationend", () => el.classList.remove("was-pressed"), { once: true });
+    }
+  }
+
+  document.addEventListener("click", onClick);
+  document.addEventListener("submit", (event) => {
+    if (event.target.method === "post") changed = true;
+  });
+  document.addEventListener("htmx:afterRequest", (event) => {
+    if (event.detail.requestConfig?.verb !== "get") changed = true;
+  });
+  document.addEventListener("htmx:pushedIntoHistory", () => {
+    changed = true;
+  });
+  // iOS only applies :active styles when the page listens for touches.
+  document.addEventListener("touchstart", () => {}, { passive: true });
+  addEventListener("pagereveal", onReveal);
+  addEventListener("pageshow", onShow);
+
+  globalThis.woodshedNav = { direction, canGoBack }; // for the tests
+})();

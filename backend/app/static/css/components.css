@@ -22,10 +22,16 @@ body {
 }
 h1, h2, h3, p { margin: 0; }
 a { color: var(--c-accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+@media (hover: hover) { a:hover { text-decoration: underline; } }
 img, svg { display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+/* Touch: our own press effects instead of the browser's grey flash, no double-tap delay. */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, label, summary { touch-action: manipulation; }
+.btn, .row, .tab, .start, .navbar-action, .segmented, .switch, .section-header {
+  -webkit-user-select: none; user-select: none;
+}
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
@@ -62,7 +68,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: none; border: 0; cursor: pointer;
   color: var(--c-accent); font-size: var(--fs-body);
 }
-.navbar-action:hover { text-decoration: none; opacity: 0.85; }
+@media (hover: hover) { .navbar-action:hover { text-decoration: none; opacity: 0.85; } }
+.navbar-action:active, .navbar-action.is-pressed { background: var(--g-glow); }
 .navbar-action svg { width: 24px; height: 24px; }
 
 .content {
@@ -87,10 +94,41 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--c-dim); font-size: var(--fs-tiny);
 }
 .tab svg { width: 24px; height: 24px; }
-.tab:hover { text-decoration: none; color: var(--c-text); }
+@media (hover: hover) { .tab:hover { text-decoration: none; color: var(--c-text); } }
+.tab:active { color: var(--c-text); }
+.tab:active svg { background: var(--g-glow); }
 .tab[aria-current="page"] { color: var(--c-accent); }
 .tab-desktop-only { display: none; }
 .sidebar-brand { display: none; }
+
+/* ------------------------------------------------------------ page switches (SPEC 12.5) */
+/* The bars stay put while the page under them slides. nav.js sets data-nav on <html>. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.navbar { view-transition-name: navbar; }
+.navbar-title { view-transition-name: navbar-title; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition { pointer-events: none; } /* taps work before the slide ends */
+::view-transition-group(*) { animation-duration: var(--t-page); animation-timing-function: var(--ease-page); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--t-tab); }
+[data-nav="tab"]::view-transition-group(*) { animation-duration: var(--t-tab); }
+::view-transition-old(navbar-title), ::view-transition-new(navbar-title) { width: auto; height: 100%; }
+@media (max-width: 899px) {
+  [data-nav="push"]::view-transition-old(root), [data-nav="push"]::view-transition-new(root),
+  [data-nav="back"]::view-transition-old(root), [data-nav="back"]::view-transition-new(root) {
+    animation: var(--t-page) var(--ease-page) both;
+    mix-blend-mode: normal;
+  }
+  [data-nav="push"]::view-transition-new(root) { animation-name: page-from-right; box-shadow: var(--sh-page); }
+  [data-nav="push"]::view-transition-old(root) { animation-name: page-to-left; }
+  [data-nav="back"]::view-transition-new(root) { animation-name: page-from-left; }
+  [data-nav="back"]::view-transition-old(root) { animation-name: page-to-right; box-shadow: var(--sh-page); z-index: 1; }
+}
+@keyframes page-from-right { from { transform: translateX(100%); } }
+@keyframes page-to-right { to { transform: translateX(100%); } }
+@keyframes page-to-left { to { transform: translateX(-30%); filter: brightness(0.7); } }
+@keyframes page-from-left { from { transform: translateX(-30%); filter: brightness(0.7); } }
 
 @media (min-width: 900px) {
   .app {
@@ -166,8 +204,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   content: ""; position: absolute; top: 0; left: var(--s-4); right: 0;
   border-top: 1px solid var(--c-hair);
 }
-a.row:hover, button.row:hover { text-decoration: none; background: var(--c-group-pressed); }
+@media (hover: hover) { a.row:hover, button.row:hover { text-decoration: none; background: var(--c-group-pressed); } }
 button.row { width: 100%; border: 0; background: none; text-align: left; cursor: pointer; }
+/* Press: a soft tint while the finger is down, amber once it is a tap. The row stays lit while
+ * the next page slides in and fades after coming back, like the old iPhone lists. */
+a.row:active, button.row:active { background: var(--c-group-pressed); }
+.row.is-pressed, .row.is-pressed:active { background: var(--g-accent); }
+.row.is-pressed :is(.row-title, .row-sub, .row-value, .row-chevron) { color: var(--c-on-accent); }
+.row.was-pressed { animation: row-deselect var(--t-deselect) ease-out; }
+@keyframes row-deselect { from { background-color: var(--c-accent); } }
 .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-title { font-size: var(--fs-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { font-size: var(--fs-caption); color: var(--c-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -193,8 +238,8 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
   cursor: pointer; text-decoration: none; white-space: nowrap;
   transition: filter var(--t-fast);
 }
-.btn:hover { text-decoration: none; filter: brightness(1.08); }
-.btn:active { filter: brightness(0.92); }
+@media (hover: hover) { .btn:hover { text-decoration: none; filter: brightness(1.08); } }
+.btn:active, .btn.is-pressed { filter: brightness(0.8); box-shadow: var(--sh-pressed); transition: none; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; filter: none; }
 .btn svg { width: 22px; height: 22px; }
 .btn-primary {
@@ -220,7 +265,8 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
   border: 1px solid var(--c-accent-edge);
   box-shadow: var(--sh-button);
 }
-.start:hover { text-decoration: none; filter: brightness(1.06); }
+@media (hover: hover) { .start:hover { text-decoration: none; filter: brightness(1.06); } }
+.start:active, .start.is-pressed { filter: brightness(0.8); box-shadow: var(--sh-pressed); }
 .start-title { display: block; font-size: var(--fs-title); font-weight: var(--fw-bold); }
 .start-sub { display: block; font-size: var(--fs-small); opacity: 0.8; margin-top: 3px; }
 .start svg { width: 30px; height: 30px; flex: none; }
@@ -261,6 +307,10 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 }
 .search svg { width: 18px; height: 18px; flex: none; }
 .search .input { min-height: 40px; padding: 0; }
+/* The ring follows the rounded box, not the bare input inside it. */
+.search .input:focus-visible, .field :is(.input, .select, .textarea):focus-visible { outline: none; }
+.search:focus-within { outline: 2px solid var(--c-focus); outline-offset: 0; }
+.field:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--c-focus); border-radius: var(--r-group); }
 
 /* Segmented control: radio inputs + labels inside .segmented. */
 .segmented {
@@ -278,6 +328,8 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 .segmented input:checked + label, .segmented a[aria-current="true"] {
   background: var(--g-accent); color: var(--c-on-accent); font-weight: var(--fw-bold);
 }
+.segmented label:active, .segmented a:active { background: var(--c-group-pressed); }
+.segmented input:checked + label:active, .segmented a[aria-current="true"]:active { background: var(--g-accent); filter: brightness(0.85); }
 .segmented input:focus-visible + label { outline: 3px solid var(--c-focus); outline-offset: -3px; }
 
 /* Switch: <label class="switch"><input type="checkbox" role="switch"><span></span></label> */
@@ -286,14 +338,14 @@ button.row { width: 100%; border: 0; background: none; text-align: left; cursor:
 .switch span {
   position: absolute; inset: 0; border-radius: var(--r-pill);
   background: var(--c-field); box-shadow: var(--sh-inset);
-  transition: background var(--t-fast);
+  transition: background var(--t-switch);
   pointer-events: none;
 }
 .switch span::after {
   content: ""; position: absolute; top: 2px; left: 2px;
   width: calc(var(--h-switch) - 4px); height: calc(var(--h-switch) - 4px);
   border-radius: 50%; background: var(--c-knob); box-shadow: var(--sh-knob);
-  transition: transform var(--t-fast);
+  transition: transform var(--t-switch) ease-in-out;
 }
 .switch input:checked + span { background: var(--g-accent); }
 .switch input:checked + span::after { transform: translateX(calc(var(--w-switch) - var(--h-switch))); }

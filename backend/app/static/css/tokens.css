@@ -97,6 +97,16 @@
   /* ---- motion ---- */
   --t-fast: 120ms;
   --t-needle: 90ms;
+  --t-switch: 200ms;
+  --t-tab: 120ms;             /* switching tabs: a quick fade */
+  --t-page: 320ms;            /* sliding to another page */
+  --t-deselect: 450ms;        /* a tapped row fading after coming back */
+  --ease-page: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* ---- press effects ---- */
+  --sh-pressed: inset 0 2px 5px rgb(0 0 0 / 0.45);
+  --sh-page: -6px 0 16px rgb(0 0 0 / 0.4);
+  --g-glow: radial-gradient(circle, rgb(255 236 200 / 0.35), transparent 65%);
 }
 
 /* Flat: same colours, no gloss. */
@@ -144,11 +154,16 @@
   --sh-inset: inset 0 1px 3px rgb(0 0 0 / 0.15);
   --sh-knob: 0 2px 4px rgb(0 0 0 / 0.25);
   --sh-raised: 0 8px 24px rgb(0 0 0 / 0.12);
+  --sh-pressed: inset 0 2px 4px rgb(0 0 0 / 0.25);
+  --sh-page: -6px 0 16px rgb(0 0 0 / 0.15);
+  --g-glow: radial-gradient(circle, rgb(154 90 6 / 0.25), transparent 65%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --t-fast: 0ms;
     --t-needle: 0ms;
+    --t-switch: 0ms;
+    --t-deselect: 0ms;
   }
 }

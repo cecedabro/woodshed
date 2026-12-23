@@ -5,14 +5,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{% block title %}Woodshed{% endblock %}{% if self.title() | trim != "Woodshed" %} · Woodshed{% endif %}</title>
-    <link rel="stylesheet" href="/static/css/tokens.css">
-    <link rel="stylesheet" href="/static/css/components.css">
-    <link rel="stylesheet" href="/static/css/pages.css">
+    <link rel="stylesheet" href="{{ asset("css/tokens.css") }}">
+    <link rel="stylesheet" href="{{ asset("css/components.css") }}">
+    <link rel="stylesheet" href="{{ asset("css/pages.css") }}">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
     <meta name="theme-color" content="#241e18">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="{{ asset("js/nav.js") }}"></script>
     {% block head %}{% endblock %}
 </head>
 <body>
@@ -45,7 +46,7 @@
         </div>
     </main>
 </div>
-<script src="/static/vendor/htmx.min.js"></script>
+<script src="{{ asset("vendor/htmx.min.js") }}"></script>
 <script type="module" src="/static/js/app.js"></script>
 {% block scripts %}{% endblock %}
 </body>
