@@ -92,6 +92,16 @@ class FakeLidarr:
         return self.entries
 
 
+@pytest.fixture(autouse=True)
+def _offline_musicbrainz() -> Iterator[None]:
+    """No test here reaches the real MusicBrainz: it is down unless a test patches it."""
+    with (
+        patch("app.routes.music.search", side_effect=MBUnavailable("offline in tests")),
+        patch("app.routes.music.album_with_track", return_value=None),
+    ):
+        yield
+
+
 @pytest.fixture()
 def nd(app: FastAPI) -> Iterator[FakeNavidrome]:
     fake = FakeNavidrome([STAIRWAY, DOG])
