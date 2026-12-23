@@ -6,9 +6,13 @@
 {% else %}
   {% call ui.group() %}
     {% for e in entries %}
+      {% if e.status == "problem" %}
+        {% call ui.row(e.album, sub=e.artist ~ " \u00b7 " ~ e.message, value="Needs a look in Lidarr", tone="danger") %}{% endcall %}
+      {% else %}
       {% set what = {"importing": "Adding to the library", "queued": "Waiting", "paused": "Paused", "stalled": "Stalled"}.get(e.status, e.percent ~ "\u00a0%" ~ ((" \u00b7 " ~ e.timeleft ~ " left") if e.timeleft else "")) %}
       {% call ui.row(e.album, sub=e.artist, value=what) %}{% endcall %}
       <div class="group-pad"><progress class="bar" value="{{ e.percent }}" max="100" aria-label="{{ e.album }}: {{ e.percent }} percent downloaded">{{ e.percent }}%</progress></div>
+      {% endif %}
     {% endfor %}
   {% endcall %}
 {% endif %}

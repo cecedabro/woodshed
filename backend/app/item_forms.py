@@ -3,6 +3,8 @@
 Routes: GET/POST /items/new, GET/POST /items/{item_id}/edit.
 """
 
+from types import SimpleNamespace
+
 from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
@@ -44,7 +46,7 @@ _STATUS_OPTIONS = [
 
 def _render_form(
     request: Request,
-    item_in: ItemIn | None,
+    item_in: ItemIn | SimpleNamespace | None,
     errors: dict[str, str] | None = None,
     *,
     edit_id: int | None = None,
@@ -62,8 +64,8 @@ def _render_form(
         "status_options": _STATUS_OPTIONS,
         "item": item_in,
         "errors": errors,
-        "mbid": "",
-        "rgid": "",
+        "mbid": getattr(item_in, "mbid", None) or "",
+        "rgid": getattr(item_in, "release_group_id", None) or "",
         "back_url": f"/items/{edit_id}" if edit_id is not None else "/library",
         "theme": get_theme(request.app),
     }
@@ -98,9 +100,28 @@ def _format_errors(exc: ValidationError) -> dict[str, str]:
     return errors
 
 
+_FORM_FIELDS = (
+    "kind",
+    "title",
+    "artist",
+    "status",
+    "current_bpm",
+    "year",
+    "mbid",
+    "release_group_id",
+    "original_url",
+    "notes",
+)
+
+
+def _submitted(raw: dict[str, str | int]) -> SimpleNamespace:
+    """What the user typed, shaped like ItemIn, so a form with errors keeps it."""
+    return SimpleNamespace(**{f: raw.get(f) for f in _FORM_FIELDS})
+
+
 async def _extract_and_validate(
     request: Request,
-) -> tuple[ItemIn, None] | tuple[None, dict[str, str]]:
+) -> tuple[ItemIn, None] | tuple[SimpleNamespace, dict[str, str]]:
     """Extract form data and validate with ItemIn.
 
     Returns ``(ItemIn, None)`` on success or ``(None, dict[str, str])`` on failure.
@@ -112,14 +133,14 @@ async def _extract_and_validate(
             try:
                 raw[key] = int(str(value))
             except (ValueError, TypeError):
-                raw[key] = int(value)  # type: ignore[arg-type]
+                raw[key] = str(value)  # not a number: ItemIn reports it as a field error
         elif value:
             raw[key] = str(value)
     try:
         item_in = ItemIn.model_validate(raw)
         return (item_in, None)
     except ValidationError as exc:
-        return (None, _format_errors(exc))
+        return (_submitted(raw), _format_errors(exc))
 
 
 # ---------------------------------------------------------------------------
@@ -153,9 +174,9 @@ async def post_new_item(
     """POST /items/new -- create item."""
     data, fmt_errors = await _extract_and_validate(request)
     if fmt_errors:
-        return _render_form(request, None, fmt_errors)
+        return _render_form(request, data, fmt_errors)
 
-    assert data is not None
+    assert isinstance(data, ItemIn)
     item = create_item(db, data)
     db.commit()
     _try_fetch_cover(item, data, settings)
@@ -205,9 +226,9 @@ async def post_edit_item(
 
     data, fmt_errors = await _extract_and_validate(request)
     if fmt_errors:
-        return _render_form(request, _item_to_form_data(item), fmt_errors, edit_id=item_id)
+        return _render_form(request, data, fmt_errors, edit_id=item_id)
 
-    assert data is not None
+    assert isinstance(data, ItemIn)
     updated = update_item(db, item_id, data)
     db.commit()
     _try_fetch_cover(updated, data, settings)

@@ -361,3 +361,34 @@ def test_post_edit_item_404(client, db):
         follow_redirects=False,
     )
     assert resp.status_code == 404
+
+
+def test_new_item_form_keeps_what_was_typed_on_errors(client, db):
+    resp = client.post(
+        "/items/new",
+        data={
+            "kind": "song",
+            "title": "A" * 201,
+            "artist": "Led Zeppelin",
+            "notes": "riff in E",
+            "mbid": "b6a3b1bb-6d4c-4b0c-9a4d-1c1c1c1c1c1c",
+            "release_group_id": "0f18ec88-aa87-38a9-8a65-f03d81763560",
+        },
+        follow_redirects=False,
+    )
+    assert resp.status_code == 422
+    assert b'value="Led Zeppelin"' in resp.content
+    assert b"riff in E" in resp.content
+    assert b"0f18ec88-aa87-38a9-8a65-f03d81763560" in resp.content
+    assert db.scalar(select(Item)) is None
+
+
+def test_new_item_form_rejects_a_year_that_isnt_a_number(client, db):
+    resp = client.post(
+        "/items/new",
+        data={"kind": "song", "title": "Kashmir", "year": "nineteen"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 422
+    assert b'value="Kashmir"' in resp.content
+    assert db.scalar(select(Item)) is None

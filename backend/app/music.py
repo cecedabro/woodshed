@@ -55,6 +55,30 @@ def is_match(title: str, artist: str | None, track: Track) -> bool:
     return bool(a) and (a in b or b in a)
 
 
+# Words in brackets or after " - " that mark another take of a song, not the song itself.
+_ALTERNATE = re.compile(
+    r"\b(mix|take|demo|rough|alternate|alt\.|instrumental|backing|basic track|reference"
+    r"|rehearsal|outtake|overdub|no vocal|session|orchestra|early version|live)\b",
+    re.I,
+)
+_EXTRA = re.compile(r"[\(\[]([^)\]]*)[\)\]]|\s+-\s+(.*)$")
+_REMASTER = re.compile(r"\s*[\(\[][^)\]]*remaster[^)\]]*[\)\]]|\s+-\s+[^-]*remaster.*$", re.I)
+
+
+def is_alternate(title: str) -> bool:
+    """A rough mix, demo, alternate take, live or instrumental version ("(Rough Mix)")."""
+    for m in _EXTRA.finditer(title or ""):
+        extra = m.group(1) or m.group(2) or ""
+        if _ALTERNATE.search(extra) and not re.search(r"\bremix\b", extra, re.I):
+            return True
+    return False
+
+
+def clean_title(title: str) -> str:
+    """The song's title without "(Remaster)" / " - 2012 Remaster" tags."""
+    return _REMASTER.sub("", title or "").strip() or (title or "").strip()
+
+
 # ---------------------------------------------------------------------------
 # Navidrome (Subsonic API)
 # ---------------------------------------------------------------------------
@@ -136,6 +160,16 @@ class Navidrome:
                     return track
         return None
 
+    def newest_albums(self, size: int = 50, offset: int = 0) -> list[dict[str, Any]]:
+        """Albums, most recently added to the library first (each has "id" and "created")."""
+        body = self._get("getAlbumList2", type="newest", size=size, offset=offset)
+        albums = (body.get("albumList2") or {}).get("album") or []
+        return [a for a in albums if isinstance(a, dict)]
+
+    def album_tracks(self, album_id: str) -> list[Track]:
+        songs = (self._get("getAlbum", id=album_id).get("album") or {}).get("song") or []
+        return [_track(x) for x in songs if isinstance(x, dict)]
+
     def stream(self, song_id: str, range_header: str | None) -> httpx.Response:
         """Open the original file as a stream (Range passed through so seeking works).
 
@@ -169,7 +203,7 @@ class Navidrome:
 class AlbumState:
     """Where a requested album stands, for the item page."""
 
-    state: str  # "none" | "wanted" | "downloading" | "importing" | "partial" | "done"
+    state: str  # none | wanted | downloading | importing | problem | partial | done
     label: str
     percent: int = 0
     timeleft: str = ""
@@ -183,7 +217,8 @@ class QueueEntry:
     release_group_id: str
     percent: int
     timeleft: str
-    status: str
+    status: str  # downloading | queued | paused | stalled | importing | problem
+    message: str = ""  # why, for "problem"
 
 
 def _percent(record: dict[str, Any]) -> int:
@@ -212,8 +247,22 @@ def _timeleft(value: Any) -> str:
     return f"{m} min" if m else "under a minute"
 
 
+_PROBLEM_STATES = {"importFailed", "importBlocked", "failedPending", "failed"}
+
+
+def _queue_message(record: dict[str, Any]) -> str:
+    """Lidarr's first reason for a stuck download, e.g. "Has unmatched tracks"."""
+    for m in record.get("statusMessages") or []:
+        title = str((m or {}).get("title") or "")
+        if title and not title.lower().endswith((".flac", ".mp3", ".m4a", ".ogg")):
+            return title
+    return str(record.get("errorMessage") or "Lidarr couldn't add the download.")
+
+
 def _queue_status(record: dict[str, Any]) -> str:
     state = str(record.get("trackedDownloadState") or "")
+    if state in _PROBLEM_STATES or record.get("status") == "failed":
+        return "problem"
     if state in {"importPending", "importing"}:
         return "importing"
     status = str(record.get("status") or "")
@@ -274,12 +323,19 @@ class Lidarr:
                     percent=_percent(r),
                     timeleft=_timeleft(r.get("timeleft")),
                     status=_queue_status(r),
+                    message=_queue_message(r) if _queue_status(r) == "problem" else "",
                 )
             )
         return entries
 
     def state(self, release_group_id: str) -> AlbumState:
         for entry in self.queue():
+            if entry.release_group_id == release_group_id and entry.status == "problem":
+                return AlbumState(
+                    "problem",
+                    f"Downloaded, but Lidarr couldn't add it: {entry.message}",
+                    album=entry.album,
+                )
             if entry.release_group_id == release_group_id:
                 label = {
                     "importing": "Downloaded, adding to the library",

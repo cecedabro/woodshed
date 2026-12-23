@@ -24,6 +24,8 @@
       </form>
     {% elif state.state == "done" %}
       <p class="small">Waiting for the music library to pick it up.</p>
+    {% elif state.state == "problem" %}
+      <p class="small">Fix it in Lidarr under Activity → Queue (manual import), or remove the download there so Lidarr looks for another.</p>
     {% endif %}
   {% elif can_request %}
     {% call ui.group(pad=True) %}
