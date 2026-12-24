@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../../app/static/js/nav.js", import.meta.ur
 function load() {
   const listeners = {};
   const on = (type, fn) => (listeners[type] = fn);
-  const context = vm.createContext({ document: { addEventListener: on }, addEventListener: on, URL });
+  const context = vm.createContext({ document: { addEventListener: on }, addEventListener: on, URL, setTimeout });
   vm.runInContext(source, context);
   return { ...context.woodshedNav, listeners };
 }
@@ -53,4 +53,28 @@ test("after a change the previous page is loaded again", () => {
   assert.equal(canGoBack(library, at("/items/1"), "https://w/library"), true);
   listeners["htmx:afterRequest"]({ detail: { requestConfig: { verb: "post" } } });
   assert.equal(canGoBack(library, at("/items/1"), "https://w/library"), false);
+});
+
+test("a touched bar icon lights up, and a quick tap stays lit long enough to see", async () => {
+  const { listeners } = load();
+  const lit = new Set();
+  const icon = { classList: { add: (c) => lit.add(c), remove: (c) => lit.delete(c) } };
+  const target = { closest: (s) => (s === ".navbar-action, .tab" ? icon : null) };
+  listeners.pointerdown({ target });
+  assert.ok(lit.has("is-touched"));
+  listeners.pointerup();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(lit.has("is-touched"));
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(!lit.has("is-touched"));
+});
+
+test("a touch that turns into a scroll lets the light go", async () => {
+  const { listeners } = load();
+  const lit = new Set();
+  const icon = { classList: { add: (c) => lit.add(c), remove: (c) => lit.delete(c) } };
+  listeners.pointerdown({ target: { closest: () => icon } });
+  listeners.pointercancel();
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(lit.size, 0);
 });

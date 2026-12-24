@@ -183,8 +183,12 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
        quick fade. It uses the browser's cross-document view transitions (`static/js/nav.js`
        only picks the direction), so every page still loads normally and browsers without them
        just switch. A back link to the page you came from is a real "back" (instant, scroll kept).
-       A tapped row lights up amber and fades after coming back; bar buttons glow, buttons
+       A tapped row lights up amber and fades after coming back; buttons
        darken. No motion with `prefers-reduced-motion`.
+- 12.6 Plain icons on a bar (nav bar actions, back, tabs) light up from behind the moment they are
+       touched, like the old iPhone toolbars, and fade after letting go (`--g-glow`).
+- 12.7 As a home screen app on an iPhone the tab bar sits at the bottom of the screen on every
+       page, also on pages too short to scroll.
 - 12.4 `/styleguide` (logged in) shows every component in the current theme.
 
 ## 13. Tuner
