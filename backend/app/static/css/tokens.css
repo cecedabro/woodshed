@@ -106,7 +106,9 @@
   /* ---- press effects ---- */
   --sh-pressed: inset 0 2px 5px rgb(0 0 0 / 0.45);
   --sh-page: -6px 0 16px rgb(0 0 0 / 0.4);
-  --g-glow: radial-gradient(circle, rgb(255 236 200 / 0.35), transparent 65%);
+  --w-glow: 84px;             /* the light behind a touched bar icon */
+  --t-glow: 350ms;            /* that light fading after letting go */
+  --g-glow: radial-gradient(closest-side, rgb(255 246 230 / 0.6), rgb(255 246 230 / 0.42) 30%, rgb(255 246 230 / 0.16) 65%, transparent);
 }
 
 /* Flat: same colours, no gloss. */
@@ -156,12 +158,13 @@
   --sh-raised: 0 8px 24px rgb(0 0 0 / 0.12);
   --sh-pressed: inset 0 2px 4px rgb(0 0 0 / 0.25);
   --sh-page: -6px 0 16px rgb(0 0 0 / 0.15);
-  --g-glow: radial-gradient(circle, rgb(154 90 6 / 0.25), transparent 65%);
+  --g-glow: radial-gradient(closest-side, rgb(154 90 6 / 0.45), rgb(154 90 6 / 0.28) 30%, rgb(154 90 6 / 0.1) 65%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --t-fast: 0ms;
+    --t-glow: 0ms;
     --t-needle: 0ms;
     --t-switch: 0ms;
     --t-deselect: 0ms;

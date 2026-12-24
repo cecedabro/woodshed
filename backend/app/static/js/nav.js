@@ -85,6 +85,28 @@
     transition.finished.then(done, done);
   }
 
+  // The light behind a touched bar icon (SPEC 12.6). iOS applies :active late and drops it at
+  // once on a quick tap, so the light gets its own class and a shortest time to be seen.
+  const GLOW_MIN = 90; // ms
+  let touched = null;
+  let touchedAt = 0;
+
+  function onTouch(event) {
+    onRelease();
+    touched = event.target.closest?.(".navbar-action, .tab") ?? null;
+    if (!touched) return;
+    touchedAt = Date.now();
+    touched.classList.add("is-touched");
+  }
+
+  function onRelease() {
+    if (!touched) return;
+    const el = touched;
+    touched = null;
+    const left = GLOW_MIN - (Date.now() - touchedAt);
+    setTimeout(() => el !== touched && el.classList.remove("is-touched"), Math.max(0, left));
+  }
+
   // Back from the browser's memory: the row that was tapped is still lit; let it fade out.
   function onShow(event) {
     if (!event.persisted) return;
@@ -96,6 +118,9 @@
   }
 
   document.addEventListener("click", onClick);
+  document.addEventListener("pointerdown", onTouch);
+  document.addEventListener("pointerup", onRelease);
+  document.addEventListener("pointercancel", onRelease); // the touch became a scroll
   document.addEventListener("submit", (event) => {
     if (event.target.method === "post") changed = true;
   });

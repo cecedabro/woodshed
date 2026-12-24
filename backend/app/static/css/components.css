@@ -40,9 +40,12 @@ a, button, label, summary { touch-action: manipulation; }
 /* ------------------------------------------------------------ app shell */
 /* Phone: nav bar on top, content, tab bar fixed at the bottom.
  * Desktop (>= 900px): sidebar on the left, content centred to --w-content. */
+/* As a home screen app, iOS measures a page that cannot scroll one status bar too short and
+ * puts the tab bar that much too high. The extra inset makes every page tall enough. It is 0
+ * in a normal browser tab. */
 .app {
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh + env(safe-area-inset-top));
+  min-height: calc(100dvh + env(safe-area-inset-top));
   background: var(--c-bg);
   padding-bottom: calc(var(--h-tabbar) + env(safe-area-inset-bottom));
 }
@@ -69,7 +72,6 @@ a, button, label, summary { touch-action: manipulation; }
   color: var(--c-accent); font-size: var(--fs-body);
 }
 @media (hover: hover) { .navbar-action:hover { text-decoration: none; opacity: 0.85; } }
-.navbar-action:active, .navbar-action.is-pressed { background: var(--g-glow); }
 .navbar-action svg { width: 24px; height: 24px; }
 
 .content {
@@ -96,9 +98,23 @@ a, button, label, summary { touch-action: manipulation; }
 .tab svg { width: 24px; height: 24px; }
 @media (hover: hover) { .tab:hover { text-decoration: none; color: var(--c-text); } }
 .tab:active { color: var(--c-text); }
-.tab:active svg { background: var(--g-glow); }
 .tab[aria-current="page"] { color: var(--c-accent); }
 .tab-desktop-only { display: none; }
+
+/* Plain icons on a bar light up from behind while touched, then fade (SPEC 12.6).
+ * nav.js sets is-touched. */
+.navbar-action, .tab { position: relative; isolation: isolate; }
+.navbar-action::before, .tab::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: max(var(--w-glow), 100% + var(--s-6)); height: var(--w-glow);
+  background: var(--g-glow);
+  opacity: 0; transition: opacity var(--t-glow) ease-out;
+}
+.tab::before { top: 40%; width: var(--w-glow); } /* behind the icon, not the label */
+:is(.navbar-action, .tab):is(.is-touched, .is-pressed)::before { opacity: 1; transition: none; }
+.navbar-action:is(.is-touched, .is-pressed), .tab.is-touched { color: var(--c-text); } /* readable on the light */
+.navbar, .tabbar { overflow-x: clip; } /* the light at the screen's edge must not widen the page */
 .sidebar-brand { display: none; }
 
 /* ------------------------------------------------------------ page switches (SPEC 12.5) */
@@ -160,6 +176,7 @@ a, button, label, summary { touch-action: manipulation; }
   .tab svg { color: var(--c-accent); width: 22px; height: 22px; }
   .tab[aria-current="page"] { background: var(--g-accent); color: var(--c-on-accent); box-shadow: var(--sh-button); }
   .tab[aria-current="page"] svg { color: var(--c-on-accent); }
+  .tab::before { left: calc(var(--s-3) + 11px); top: 50%; } /* the icon's middle */
   .tab-desktop-only { display: flex; }
   .tab-push { margin-top: auto; }
   .navbar { grid-column: 2; }
