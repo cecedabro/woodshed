@@ -29,6 +29,15 @@
     return from.origin === here.origin && from.pathname === link.pathname;
   }
 
+  // Pages worth fetching while the finger is still down (SPEC 12.8); sw.js does the fetching.
+  function fetchAhead(link, here) {
+    if (link.origin !== here.origin || link.target === "_blank" || link.hasAttribute("download")) {
+      return false;
+    }
+    if (/^\/(run|media|static)\//.test(link.pathname)) return false;
+    return link.pathname !== here.pathname || link.search !== here.search;
+  }
+
   function remember(dir) {
     try {
       sessionStorage.setItem(KEY, JSON.stringify({ dir, at: Date.now() }));
@@ -93,6 +102,12 @@
 
   function onTouch(event) {
     onRelease();
+    const link = event.target.closest?.("a[href]");
+    if (link && fetchAhead(link, location)) {
+      const goesBack = link.hasAttribute("data-back") && canGoBack(link, location, document.referrer);
+      const url = link.href.split("#")[0];
+      if (!goesBack) navigator.serviceWorker?.controller?.postMessage({ ahead: url });
+    }
     touched = event.target.closest?.(".navbar-action, .tab") ?? null;
     if (!touched) return;
     touchedAt = Date.now();
@@ -135,5 +150,5 @@
   addEventListener("pagereveal", onReveal);
   addEventListener("pageshow", onShow);
 
-  globalThis.woodshedNav = { direction, canGoBack }; // for the tests
+  globalThis.woodshedNav = { direction, canGoBack, fetchAhead }; // for the tests
 })();

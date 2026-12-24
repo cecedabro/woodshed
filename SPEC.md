@@ -143,7 +143,7 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
 - 10.3 `GET /manifest.webmanifest` (`application/manifest+json`): name "Woodshed",
        `display: standalone`, `start_url: /`, theme colour, icons 192 and 512 px PNG plus
        `apple-touch-icon` 180 px. `GET /sw.js` is a service worker that caches only `/static/`
-       files (never pages, API responses or media).
+       files (never API responses or media; pages only in memory for a few seconds, 12.8).
 - 10.4 Media files are served only to a logged-in user through `/media/{kind}/{id}`
        (`kind` is `attachment`, `take` or `cover`; for `cover` the id is the item id), with
        the stored content type and HTTP Range support (206 for a range request), so audio
@@ -189,6 +189,9 @@ Times are stored in UTC. "Local" means Europe/Amsterdam. A week runs Monday
        touched, like the old iPhone toolbars, and fade after letting go (`--g-glow`).
 - 12.7 As a home screen app on an iPhone the tab bar sits at the bottom of the screen on every
        page, also on pages too short to scroll.
+- 12.8 Touching a link already fetches its page (`nav.js` tells `sw.js`), so it is there when the
+       finger lifts. Used once, for at most 5 seconds, dropped when anything is saved; never for
+       `/run/`, media or downloads. A section that loads later holds its place from the start.
 - 12.4 `/styleguide` (logged in) shows every component in the current theme.
 
 ## 13. Tuner

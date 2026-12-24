@@ -123,13 +123,11 @@ a, button, label, summary { touch-action: manipulation; }
   @view-transition { navigation: auto; }
 }
 .navbar { view-transition-name: navbar; }
-.navbar-title { view-transition-name: navbar-title; }
 .tabbar { view-transition-name: tabbar; }
-::view-transition { pointer-events: none; } /* taps work before the slide ends */
+::view-transition { pointer-events: none; background: var(--c-page); } /* taps work before the slide ends */
 ::view-transition-group(*) { animation-duration: var(--t-page); animation-timing-function: var(--ease-page); }
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--t-tab); }
 [data-nav="tab"]::view-transition-group(*) { animation-duration: var(--t-tab); }
-::view-transition-old(navbar-title), ::view-transition-new(navbar-title) { width: auto; height: 100%; }
 @media (max-width: 899px) {
   [data-nav="push"]::view-transition-old(root), [data-nav="push"]::view-transition-new(root),
   [data-nav="back"]::view-transition-old(root), [data-nav="back"]::view-transition-new(root) {
@@ -141,10 +139,18 @@ a, button, label, summary { touch-action: manipulation; }
   [data-nav="back"]::view-transition-new(root) { animation-name: page-from-left; }
   [data-nav="back"]::view-transition-old(root) { animation-name: page-to-right; box-shadow: var(--sh-page); z-index: 1; }
 }
-@keyframes page-from-right { from { transform: translateX(100%); } }
-@keyframes page-to-right { to { transform: translateX(100%); } }
-@keyframes page-to-left { to { transform: translateX(-30%); filter: brightness(0.7); } }
-@keyframes page-from-left { from { transform: translateX(-30%); filter: brightness(0.7); } }
+/* Only transform and opacity, and both ends written out: then the graphics chip can run the slide
+ * on its own while the new page is still busy starting up. */
+@keyframes page-from-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes page-to-right { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes page-to-left {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-30%); opacity: 0.6; }
+}
+@keyframes page-from-left {
+  from { transform: translateX(-30%); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
 
 @media (min-width: 900px) {
   .app {
