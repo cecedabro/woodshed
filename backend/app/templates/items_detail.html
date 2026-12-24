@@ -53,7 +53,21 @@
   </div>
 
   {% if music_enabled and item.kind == "song" %}
-  <div hx-get="/items/{{ item.id }}/music" hx-trigger="load" hx-swap="outerHTML"></div>
+  {# Same shape as the answer, so nothing below it jumps when it arrives. #}
+  <div hx-get="/items/{{ item.id }}/music" hx-trigger="load" hx-swap="outerHTML">
+    {% call ui.section("Music library") %}
+    <div class="stack">
+      {% if item.navidrome_id %}
+      {% call ui.group() %}{{ ui.row("In your music library", sub="\u2026") }}{% endcall %}
+      <div class="cluster">
+        {{ ui.link_button("Practise by ear", "/items/" ~ item.id ~ "/ear", size="small", icon_name="music") }}
+      </div>
+      {% else %}
+      {% call ui.group(pad=True) %}<p class="small">Looking in the music library…</p>{% endcall %}
+      {% endif %}
+    </div>
+    {% endcall %}
+  </div>
   {% endif %}
 
   {# Files and Tempo split #}

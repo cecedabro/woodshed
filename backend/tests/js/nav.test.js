@@ -73,8 +73,23 @@ test("a touch that turns into a scroll lets the light go", async () => {
   const { listeners } = load();
   const lit = new Set();
   const icon = { classList: { add: (c) => lit.add(c), remove: (c) => lit.delete(c) } };
-  listeners.pointerdown({ target: { closest: () => icon } });
+  listeners.pointerdown({ target: { closest: (s) => (s === ".navbar-action, .tab" ? icon : null) } });
   listeners.pointercancel();
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(lit.size, 0);
+});
+
+test("fetches ahead only pages of the app that are not already open", () => {
+  const { fetchAhead } = load();
+  const here = { origin: "https://w", pathname: "/library", search: "" };
+  const to = (pathname, extra = {}) => ({
+    origin: "https://w", pathname, search: "", target: "", hasAttribute: () => false, ...extra,
+  });
+  assert.equal(fetchAhead(to("/items/1"), here), true);
+  assert.equal(fetchAhead(to("/library", { search: "?kind=song" }), here), true);
+  assert.equal(fetchAhead(to("/library"), here), false);
+  assert.equal(fetchAhead(to("/run/3"), here), false);
+  assert.equal(fetchAhead(to("/media/pdf/3"), here), false);
+  assert.equal(fetchAhead(to("/x", { origin: "https://other" }), here), false);
+  assert.equal(fetchAhead(to("/items/1", { target: "_blank" }), here), false);
 });
